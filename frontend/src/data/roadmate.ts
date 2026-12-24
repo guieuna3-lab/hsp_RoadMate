@@ -1,7 +1,7 @@
 import demo from './timetable.demo.json'
 
 // 시연 전용 데이터다. 선배는 가상 인물이며 수업 요일과 시간은 예시다.
-export const { terms, courses, seniors, placements } = demo
+export const { studentTerm, initialCalendarTerm, terms, courses, seniors, placements } = demo
 
 export type Course = (typeof courses)[number]
 export type Senior = (typeof seniors)[number]
@@ -18,4 +18,7 @@ export function getCourse(courseId: string): Course {
 }
 
 // 같은 과목도 학기에 따라 다른 배치 ID를 가진다.
-export const initialIds = placements.filter((item) => item.initiallySelected).map((item) => item.id)
+export const initialPlacements = placements.filter(
+  (item) => item.initiallySelected && item.slotType === 'plan',
+)
+export const initialIds = initialPlacements.map((item) => item.id)
