@@ -1,0 +1,1620 @@
+{
+  "schemaVersion": 1,
+  "mode": "demo",
+  "notice": "과목 정보와 선배별 이수 학기는 시연 자료를 사용했습니다. 아래 요일과 시간은 임의로 만든 예시입니다. 실제 수강신청용으로 사용할 수 없습니다.",
+  "studentTerm": "1-2",
+  "initialCalendarTerm": "2-1",
+  "terms": ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"],
+  "week": {
+    "isoWeekdays": [1, 2, 3, 4, 5],
+    "start": "09:00",
+    "end": "18:00",
+    "timeZone": "Asia/Seoul"
+  },
+  "colorPairs": [
+    ["accent/pale", "accent/deep"],
+    ["accent/mint", "accent/ocean"],
+    ["accent/lavender", "accent/purple"],
+    ["accent/cream", "accent/orange"],
+    ["accent/rose", "accent/red"]
+  ],
+  "seniors": [
+    {
+      "id": "S01",
+      "name": "공공기관 데이터·정보 관리",
+      "isFictional": true,
+      "previewTerm": "2-1"
+    },
+    {
+      "id": "S02",
+      "name": "도서관 시스템 개발",
+      "isFictional": true,
+      "previewTerm": "2-1"
+    },
+    {
+      "id": "S03",
+      "name": "데이터 분석가",
+      "isFictional": true,
+      "previewTerm": "2-1"
+    }
+  ],
+  "courses": [
+    {
+      "id": "RM001",
+      "name": "컴퓨터프로그래밍",
+      "courseCode": "CTE0001",
+      "track": "빅데이터트랙",
+      "category": "전공기초",
+      "credits": 3,
+      "offered": "1학기, 2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM002",
+      "name": "정보미디어와 리터러시",
+      "courseCode": "CTH0021",
+      "track": "지식정보문화트랙",
+      "category": "전공기초",
+      "credits": 3,
+      "offered": "1학기, 2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM003",
+      "name": "자료구조",
+      "courseCode": "V020002",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM004",
+      "name": "프로그래밍랩",
+      "courseCode": "V020004",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기, 2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM005",
+      "name": "분류의 이해",
+      "courseCode": "P010077",
+      "track": "지식정보문화트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM006",
+      "name": "정보학의 이해",
+      "courseCode": "P010075",
+      "track": "지식정보문화트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM007",
+      "name": "지식의 세계",
+      "courseCode": "P017018",
+      "track": "지식정보문화트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM008",
+      "name": "객체지향언어1",
+      "courseCode": "V020001",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM009",
+      "name": "컴퓨터구조",
+      "courseCode": "V020003",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM010",
+      "name": "지식정보서비스",
+      "courseCode": "P010164",
+      "track": "지식정보문화트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM011",
+      "name": "확률및통계",
+      "courseCode": "V020006",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM012",
+      "name": "빅데이터기초",
+      "courseCode": "V022006",
+      "track": "빅데이터트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM013",
+      "name": "알고리즘",
+      "courseCode": "V020010",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM014",
+      "name": "서지정보의 이해",
+      "courseCode": "P017021",
+      "track": "지식정보문화트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM015",
+      "name": "정보검색의 이해",
+      "courseCode": "P010168",
+      "track": "지식정보문화트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM016",
+      "name": "객체지향언어2",
+      "courseCode": "V020007",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM017",
+      "name": "소셜데이터의 이해",
+      "courseCode": "P010092",
+      "track": "지식정보문화트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM018",
+      "name": "선형대수",
+      "courseCode": "V020009",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM019",
+      "name": "데이터마이닝",
+      "courseCode": "V022003",
+      "track": "빅데이터트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": true
+    },
+    {
+      "id": "RM020",
+      "name": "데이터베이스",
+      "courseCode": "V022003",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": true
+    },
+    {
+      "id": "RM021",
+      "name": "소프트웨어공학",
+      "courseCode": "V020013",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM022",
+      "name": "데이터베이스 기초",
+      "courseCode": "P010119",
+      "track": "지식정보문화트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM023",
+      "name": "이용자인터페이스",
+      "courseCode": "P010053",
+      "track": "지식정보문화트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM024",
+      "name": "지식문화경영",
+      "courseCode": "P017019",
+      "track": "지식정보문화트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM025",
+      "name": "데이터베이스설계",
+      "courseCode": "V022004",
+      "track": "빅데이터트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM026",
+      "name": "도서관과 지식자원 관리",
+      "courseCode": "P017020",
+      "track": "지식정보문화트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM027",
+      "name": "정보시스템 설계와 평가",
+      "courseCode": "P010169",
+      "track": "지식정보문화트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM028",
+      "name": "카테고리와 태그",
+      "courseCode": "P010143",
+      "track": "지식정보문화트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM029",
+      "name": "기업연계 SW캡스톤디자인",
+      "courseCode": "V020038",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM030",
+      "name": "설계패턴",
+      "courseCode": "V020018",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM031",
+      "name": "오픈소스 AI·SW 융합 프로젝트",
+      "courseCode": "M020046",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM032",
+      "name": "문화콘텐츠와 저작권",
+      "courseCode": "P010055",
+      "track": "지식정보문화트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM033",
+      "name": "빅데이터 캡스톤디자인",
+      "courseCode": "V022008",
+      "track": "빅데이터트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM034",
+      "name": "빅데이터프로그래밍",
+      "courseCode": "V022005",
+      "track": "빅데이터트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM035",
+      "name": "정보보안",
+      "courseCode": "V020020",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM036",
+      "name": "문헌정보학 캡스톤디자인",
+      "courseCode": "P017011",
+      "track": "지식정보문화트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM037",
+      "name": "취창업 세미나",
+      "courseCode": "V020028",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "1학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM038",
+      "name": "인공지능",
+      "courseCode": "V022009",
+      "track": "빅데이터트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM039",
+      "name": "도서관 데이터 구축 실습",
+      "courseCode": "P017023",
+      "track": "지식정보문화트랙",
+      "category": "전공필수",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    },
+    {
+      "id": "RM040",
+      "name": "컴퓨터비젼",
+      "courseCode": "V020019",
+      "track": "빅데이터트랙",
+      "category": "전공선택",
+      "credits": 3,
+      "offered": "2학기",
+      "verifyCode": false
+    }
+  ],
+  "placements": [
+    {
+      "id": "1-1-RM001",
+      "term": "1-1",
+      "courseId": "RM001",
+      "gridLabel": "컴퓨터\n프로그래밍",
+      "slotType": "record",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "1-1-RM002",
+      "term": "1-1",
+      "courseId": "RM002",
+      "gridLabel": "정보미디어\n리터러시",
+      "slotType": "record",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "10:30",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "id": "1-2-RM001",
+      "term": "1-2",
+      "courseId": "RM001",
+      "gridLabel": "컴퓨터\n프로그래밍",
+      "slotType": "record",
+      "initiallySelected": false,
+      "seniorIds": [],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "1-2-RM002",
+      "term": "1-2",
+      "courseId": "RM002",
+      "gridLabel": "정보미디어\n리터러시",
+      "slotType": "record",
+      "initiallySelected": false,
+      "seniorIds": [],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "10:30",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "id": "2-1-RM003",
+      "term": "2-1",
+      "courseId": "RM003",
+      "gridLabel": "자료구조",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "10:30",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "id": "2-1-RM004",
+      "term": "2-1",
+      "courseId": "RM004",
+      "gridLabel": "프로그래밍\n랩",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 2,
+      "meetings": [
+        {
+          "isoWeekday": 3,
+          "start": "13:30",
+          "end": "15:00"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "13:30",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "2-1-RM005",
+      "term": "2-1",
+      "courseId": "RM005",
+      "gridLabel": "분류의\n이해",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 3,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    },
+    {
+      "id": "2-1-RM006",
+      "term": "2-1",
+      "courseId": "RM006",
+      "gridLabel": "정보학의\n이해",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 4,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "12:00",
+          "end": "13:30"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "2-1-RM007",
+      "term": "2-1",
+      "courseId": "RM007",
+      "gridLabel": "지식의\n세계",
+      "slotType": "plan",
+      "initiallySelected": true,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "2-1-RM008",
+      "term": "2-1",
+      "courseId": "RM008",
+      "gridLabel": "객체지향\n언어 1",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S02"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    },
+    {
+      "id": "2-1-RM009",
+      "term": "2-1",
+      "courseId": "RM009",
+      "gridLabel": "컴퓨터구조",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S02"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "12:00",
+          "end": "13:30"
+        }
+      ]
+    },
+    {
+      "id": "2-1-RM010",
+      "term": "2-1",
+      "courseId": "RM010",
+      "gridLabel": "지식정보\n서비스",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 2,
+      "meetings": [
+        {
+          "isoWeekday": 3,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "13:30",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "2-1-RM011",
+      "term": "2-1",
+      "courseId": "RM011",
+      "gridLabel": "확률 및\n통계",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 3,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "2-2-RM012",
+      "term": "2-2",
+      "courseId": "RM012",
+      "gridLabel": "빅데이터\n기초",
+      "slotType": "plan",
+      "initiallySelected": true,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "2-2-RM013",
+      "term": "2-2",
+      "courseId": "RM013",
+      "gridLabel": "알고리즘",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "10:30",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "id": "2-2-RM014",
+      "term": "2-2",
+      "courseId": "RM014",
+      "gridLabel": "서지정보\n의 이해",
+      "slotType": "plan",
+      "initiallySelected": true,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 2,
+      "meetings": [
+        {
+          "isoWeekday": 3,
+          "start": "13:30",
+          "end": "15:00"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "13:30",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "2-2-RM015",
+      "term": "2-2",
+      "courseId": "RM015",
+      "gridLabel": "정보검색\n의 이해",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 3,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    },
+    {
+      "id": "2-2-RM016",
+      "term": "2-2",
+      "courseId": "RM016",
+      "gridLabel": "객체지향\n언어 2",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S02"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 4,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "12:00",
+          "end": "13:30"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "2-2-RM017",
+      "term": "2-2",
+      "courseId": "RM017",
+      "gridLabel": "소셜데이터\n의 이해",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    },
+    {
+      "id": "2-2-RM018",
+      "term": "2-2",
+      "courseId": "RM018",
+      "gridLabel": "선형대수",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "12:00",
+          "end": "13:30"
+        }
+      ]
+    },
+    {
+      "id": "3-1-RM011",
+      "term": "3-1",
+      "courseId": "RM011",
+      "gridLabel": "확률 및\n통계",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "3-1-RM019",
+      "term": "3-1",
+      "courseId": "RM019",
+      "gridLabel": "데이터\n마이닝",
+      "slotType": "plan",
+      "initiallySelected": true,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "10:30",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "id": "3-1-RM020",
+      "term": "3-1",
+      "courseId": "RM020",
+      "gridLabel": "데이터\n베이스",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 2,
+      "meetings": [
+        {
+          "isoWeekday": 3,
+          "start": "13:30",
+          "end": "15:00"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "13:30",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "3-1-RM021",
+      "term": "3-1",
+      "courseId": "RM021",
+      "gridLabel": "소프트웨어\n공학",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 3,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    },
+    {
+      "id": "3-1-RM022",
+      "term": "3-1",
+      "courseId": "RM022",
+      "gridLabel": "DB 기초",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 4,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "12:00",
+          "end": "13:30"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "3-1-RM023",
+      "term": "3-1",
+      "courseId": "RM023",
+      "gridLabel": "이용자\n인터페이스",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S02"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    },
+    {
+      "id": "3-1-RM024",
+      "term": "3-1",
+      "courseId": "RM024",
+      "gridLabel": "지식문화\n경영",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "12:00",
+          "end": "13:30"
+        }
+      ]
+    },
+    {
+      "id": "3-2-RM025",
+      "term": "3-2",
+      "courseId": "RM025",
+      "gridLabel": "DB 설계",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "3-2-RM026",
+      "term": "3-2",
+      "courseId": "RM026",
+      "gridLabel": "도서관\n자원 관리",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "10:30",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "id": "3-2-RM027",
+      "term": "3-2",
+      "courseId": "RM027",
+      "gridLabel": "정보시스템\n설계·평가",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 2,
+      "meetings": [
+        {
+          "isoWeekday": 3,
+          "start": "13:30",
+          "end": "15:00"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "13:30",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "3-2-RM028",
+      "term": "3-2",
+      "courseId": "RM028",
+      "gridLabel": "카테고리\n와 태그",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 3,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    },
+    {
+      "id": "3-2-RM029",
+      "term": "3-2",
+      "courseId": "RM029",
+      "gridLabel": "기업연계\nSW캡스톤",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S02"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 4,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "12:00",
+          "end": "13:30"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "3-2-RM030",
+      "term": "3-2",
+      "courseId": "RM030",
+      "gridLabel": "설계패턴",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S02"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    },
+    {
+      "id": "3-2-RM031",
+      "term": "3-2",
+      "courseId": "RM031",
+      "gridLabel": "AI·SW\n프로젝트",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "12:00",
+          "end": "13:30"
+        }
+      ]
+    },
+    {
+      "id": "3-2-RM015",
+      "term": "3-2",
+      "courseId": "RM015",
+      "gridLabel": "정보검색\n의 이해",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 2,
+      "meetings": [
+        {
+          "isoWeekday": 3,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "13:30",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "3-2-RM032",
+      "term": "3-2",
+      "courseId": "RM032",
+      "gridLabel": "문화콘텐츠\n저작권",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 3,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "4-1-RM033",
+      "term": "4-1",
+      "courseId": "RM033",
+      "gridLabel": "빅데이터\n캡스톤",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "4-1-RM034",
+      "term": "4-1",
+      "courseId": "RM034",
+      "gridLabel": "빅데이터\n프로그래밍",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "10:30",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "id": "4-1-RM035",
+      "term": "4-1",
+      "courseId": "RM035",
+      "gridLabel": "정보보안",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 2,
+      "meetings": [
+        {
+          "isoWeekday": 3,
+          "start": "13:30",
+          "end": "15:00"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "13:30",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "4-1-RM023",
+      "term": "4-1",
+      "courseId": "RM023",
+      "gridLabel": "이용자\n인터페이스",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 3,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    },
+    {
+      "id": "4-1-RM024",
+      "term": "4-1",
+      "courseId": "RM024",
+      "gridLabel": "지식문화\n경영",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 4,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "12:00",
+          "end": "13:30"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "4-1-RM036",
+      "term": "4-1",
+      "courseId": "RM036",
+      "gridLabel": "문헌정보\n캡스톤",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    },
+    {
+      "id": "4-1-RM037",
+      "term": "4-1",
+      "courseId": "RM037",
+      "gridLabel": "취창업\n세미나",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "12:00",
+          "end": "13:30"
+        }
+      ]
+    },
+    {
+      "id": "4-2-RM038",
+      "term": "4-2",
+      "courseId": "RM038",
+      "gridLabel": "인공지능",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 0,
+      "meetings": [
+        {
+          "isoWeekday": 1,
+          "start": "09:00",
+          "end": "10:30"
+        },
+        {
+          "isoWeekday": 3,
+          "start": "09:00",
+          "end": "10:30"
+        }
+      ]
+    },
+    {
+      "id": "4-2-RM039",
+      "term": "4-2",
+      "courseId": "RM039",
+      "gridLabel": "도서관 DB\n구축 실습",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S01", "S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 1,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "10:30",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "id": "4-2-RM028",
+      "term": "4-2",
+      "courseId": "RM028",
+      "gridLabel": "카테고리\n와 태그",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S02", "S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 2,
+      "meetings": [
+        {
+          "isoWeekday": 3,
+          "start": "13:30",
+          "end": "15:00"
+        },
+        {
+          "isoWeekday": 5,
+          "start": "13:30",
+          "end": "15:00"
+        }
+      ]
+    },
+    {
+      "id": "4-2-RM040",
+      "term": "4-2",
+      "courseId": "RM040",
+      "gridLabel": "컴퓨터\n비젼",
+      "slotType": "plan",
+      "initiallySelected": false,
+      "seniorIds": ["S03"],
+      "exampleTime": true,
+      "section": null,
+      "room": null,
+      "colorIndex": 3,
+      "meetings": [
+        {
+          "isoWeekday": 2,
+          "start": "15:00",
+          "end": "16:30"
+        },
+        {
+          "isoWeekday": 4,
+          "start": "15:00",
+          "end": "16:30"
+        }
+      ]
+    }
+  ]
+}
