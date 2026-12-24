@@ -13,7 +13,7 @@ export function Progress({ plan, details = false }: { plan: Plan; details?: bool
       <div className="flex items-center justify-between">
         <h2 className="text-[21px]/[30px] font-bold">트랙별 이수 현황</h2>
         {!details && (
-          <Link className="-my-2 py-3 text-sm font-medium text-brand" to="/credits">
+          <Link className="flex min-h-11 items-center text-sm font-medium text-deep" to="/credits">
             상세 보기 ›
           </Link>
         )}
