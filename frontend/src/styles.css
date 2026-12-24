@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 
+@custom-variant compact {
+  @media (max-height: 700px) {
+    @slot;
+  }
+}
+
 @theme {
   --font-sans: 'Noto Sans KR Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --color-ink: #182332;
@@ -77,6 +83,39 @@
   .screen {
     @apply flex min-h-full flex-col bg-white;
   }
+  .onboarding {
+    height: 100%;
+  }
+  .question-body {
+    @apply flex min-h-0 flex-1 flex-col overflow-y-auto px-5;
+    scrollbar-width: none;
+  }
+  .question-body > * {
+    flex-shrink: 0;
+  }
+  .question-actions {
+    @apply shrink-0 bg-white px-5 pt-3 pb-6 compact:pt-2 compact:pb-3;
+  }
+  .onboarding .page-title {
+    @apply tracking-[-0.03em] compact:text-[24px]/8;
+  }
+  @media (max-height: 440px) {
+    .onboarding {
+      height: auto;
+    }
+    .question-body {
+      flex: none;
+      overflow: visible;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .question-body {
+      animation: question-in 160ms ease-out;
+    }
+    .onboarding button {
+      @apply transition-colors;
+    }
+  }
   .page-title {
     @apply text-[27px]/[37px] font-bold;
   }
@@ -96,5 +135,12 @@
     &[aria-pressed='true'] {
       @apply bg-ink text-white;
     }
+  }
+}
+
+@keyframes question-in {
+  from {
+    opacity: 0.5;
+    transform: translateY(4px);
   }
 }

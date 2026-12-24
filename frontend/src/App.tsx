@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { Layout } from './components/Layout'
 import { Welcome } from './pages/Welcome'
@@ -12,22 +12,33 @@ import { usePlan } from './usePlan'
 export default function App() {
   const plan = usePlan()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const question = pathname === '/start' ? search : ''
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.getElementById('root')?.scrollTo(0, 0)
     document.querySelector('main')?.scrollTo(0, 0)
-  }, [pathname])
+  }, [pathname, question])
 
   function finish(tracks: string[]) {
-    plan.setTracks(tracks)
+    plan.confirmTracks(tracks)
     navigate('/roadmap', { replace: true })
   }
 
   return (
     <Routes>
-      <Route path="/" element={<Welcome />} />
-      <Route path="/start" element={<Onboarding onFinish={finish} />} />
+      <Route path="/" element={<Welcome studentTerm={plan.studentTerm} />} />
+      <Route
+        path="/start"
+        element={
+          <Onboarding
+            draft={plan.draft}
+            updateDraft={plan.updateDraft}
+            studentTerm={plan.studentTerm}
+            onFinish={finish}
+          />
+        }
+      />
       <Route element={<Layout />}>
         <Route path="/roadmap" element={<Roadmap plan={plan} />} />
         <Route path="/seniors" element={<Seniors plan={plan} />} />
