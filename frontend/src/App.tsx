@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { Layout } from './components/Layout'
 import { Welcome } from './pages/Welcome'
@@ -15,31 +15,59 @@ import { CreditSearch, CreditRecord, CreditDetails, PdfPreview } from './pages/C
 import { ImportResultPage } from './pages/ImportResultPage'
 import { CourseTiming } from './pages/CourseTiming'
 import { usePlan } from './usePlan'
+import { readView, saveView, viewKey } from './viewHistory'
 
 export default function App() {
   const plan = usePlan()
   const navigate = useNavigate()
-  const { pathname, key } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const key = viewKey(location)
   const navigation = useNavigationType()
-  const positions = useRef(new Map<string, number>())
 
   useLayoutEffect(() => {
     document.getElementById('root')?.scrollTo(0, 0)
     const main = document.querySelector('main')
     if (!main) return
     // 뒤로 이동하면 탐색 위치를 복원하고 질문은 항상 처음부터 보여준다.
-    const saved = positions.current
     const preserve = pathname.startsWith('/roadmap') || pathname.endsWith('/import')
+    const restored = navigation === 'POP' && pathname !== '/start' ? readView(key)?.top : undefined
     if (!preserve || navigation !== 'REPLACE') {
-      main.scrollTop = navigation === 'POP' && pathname !== '/start' ? (saved.get(key) ?? 0) : 0
+      main.scrollTop = restored ?? 0
+    }
+    // 새로고침 뒤 한글 웹폰트가 로드되면 줄바꿈과 스크롤 가능한 높이가 달라진다.
+    let restoring = !!restored
+    let top = restored ?? main.scrollTop
+    function cancelRestore() {
+      restoring = false
+    }
+    if (restored) {
+      void main.scrollHeight
+      document.fonts.ready.then(() => {
+        if (!restoring) return
+        main.scrollTop = restored
+        top = main.scrollTop
+        cancelRestore()
+      })
     }
     function remember() {
-      if (saved.size >= 32 && !saved.has(key)) saved.delete(saved.keys().next().value ?? '')
-      saved.set(key, main?.scrollTop ?? 0)
+      if (!restoring) top = main?.scrollTop ?? 0
     }
-    remember()
+    function persist() {
+      saveView(key, { top })
+    }
     main.addEventListener('scroll', remember)
-    return () => main.removeEventListener('scroll', remember)
+    main.addEventListener('pointerdown', cancelRestore)
+    main.addEventListener('wheel', cancelRestore)
+    window.addEventListener('pagehide', persist)
+    return () => {
+      cancelRestore()
+      persist()
+      main.removeEventListener('scroll', remember)
+      main.removeEventListener('pointerdown', cancelRestore)
+      main.removeEventListener('wheel', cancelRestore)
+      window.removeEventListener('pagehide', persist)
+    }
   }, [pathname, key, navigation])
 
   function finish(tracks: string[]) {

@@ -7,12 +7,40 @@ import type { Plan } from '../usePlan'
 function toItem(row: Placement | ActivityPlacement) {
   if ('courseId' in row) {
     const course = getCourse(row.courseId)
-    return { id: row.id, term: row.term, name: course.name, category: course.category, course }
+    return {
+      id: row.id,
+      term: row.term,
+      name: course.name,
+      category: course.category,
+      course,
+      isRecord: row.slotType === 'record',
+    }
   }
-  return { id: row.id, term: row.term, name: row.name, category: row.category, course: undefined }
+  return {
+    id: row.id,
+    term: row.term,
+    name: row.name,
+    category: row.category,
+    course: undefined,
+    isRecord: false,
+  }
 }
 
 export type RoadmapItem = ReturnType<typeof toItem>
+
+// 이수와 계획이 섞인 학기도 두 상태를 나눠 보여준다. 빈 학기에는 해당 학기의 기본 지표만 표시한다.
+export function semesterLabels({
+  earned,
+  planned,
+  isUpcoming,
+}: ReturnType<typeof buildSemesters>[number]) {
+  const labels = []
+  if (earned || (!planned && !isUpcoming))
+    labels.push({ text: '이수 ' + earned + '학점', recorded: true })
+  if (planned || (!earned && isUpcoming))
+    labels.push({ text: '계획 ' + planned + '학점', recorded: false })
+  return labels
+}
 
 // 교과·비교과는 표시할 때만 합친다. 학점 계산에는 교과목 배치만 전달한다.
 export function roadmapTerms(plan: Plan) {

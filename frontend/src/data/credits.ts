@@ -38,12 +38,17 @@ export function trackSummary(tracks: string[], selected: Placement[]) {
         if (course.slotType === 'record') earned += course.credits
         if (course.slotType === 'plan') planned += course.credits
       }
+      // 표에는 실제 합계를, 진행률에는 이수를 먼저 반영한 구분별 충족분만 쓴다.
+      const appliedEarned = Math.min(earned, target)
+      const appliedPlanned = Math.min(planned, target - appliedEarned)
       return {
         category,
         target,
         earned,
         planned,
-        remaining: Math.max(0, target - earned - planned),
+        appliedEarned,
+        appliedPlanned,
+        remaining: target - appliedEarned - appliedPlanned,
       }
     })
     // 한 구분의 초과 학점으로 다른 구분의 부족분을 채우지 않는다.
@@ -53,6 +58,8 @@ export function trackSummary(tracks: string[], selected: Placement[]) {
       target: trackTarget,
       earned: rows.reduce((n, row) => n + row.earned, 0),
       planned: rows.reduce((n, row) => n + row.planned, 0),
+      appliedEarned: rows.reduce((n, row) => n + row.appliedEarned, 0),
+      appliedPlanned: rows.reduce((n, row) => n + row.appliedPlanned, 0),
       remaining: rows.reduce((n, row) => n + row.remaining, 0),
     }
   })

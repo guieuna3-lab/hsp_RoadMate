@@ -14,6 +14,7 @@ import {
   studentTerm,
   terms,
 } from '../src/data/roadmate'
+import { semesterLabels } from '../src/pages/roadmapItems'
 
 test('확정한 트랙의 기본 계획 4개로 8학기를 만들고 이수 기록은 비워 둔다', () => {
   const plan = createPlan(demoTracks, studentTerm)
@@ -56,9 +57,27 @@ test('현재 학기에 따라 다음 학기와 신규 기본 배치의 범위가
   expect(plan.term).toBe('3-1')
   expect(plan.ids).toEqual(['3-1-RM019'])
   const semesters = buildSemesters([], plan.tracks, plan.studentTerm)
-  expect(semesters[3]).toMatchObject({ tag: '이번 학기', isRecord: true })
-  expect(semesters[4]).toMatchObject({ tag: '다음 학기', isRecord: false })
+  expect(semesters[3]).toMatchObject({ tag: '이번 학기', isUpcoming: false, canRecord: false })
+  expect(semesters[4]).toMatchObject({ tag: '다음 학기', isUpcoming: true, canRecord: false })
   expect(createPlan(demoTracks, '4-2')).toMatchObject({ term: '4-2', ids: [] })
+})
+
+test('학적 학기를 변경해 복원해도 지난 학기·이번 학기의 계획을 이수로 계산하지 않는다', () => {
+  const plan = restorePlan({
+    ...createPlan(demoTracks, studentTerm),
+    ids: ['1-1-RM001', ...initialIds],
+    studentTerm: '2-2',
+  })!
+  const selected = placements.filter((row) => plan.ids.includes(row.id))
+  const semesters = buildSemesters(selected, plan.tracks, plan.studentTerm)
+
+  expect(semesters[0]).toMatchObject({ canRecord: true, earned: 3, planned: 0 })
+  expect(semesters[2]).toMatchObject({ tag: '지난 학기', earned: 0, planned: 3 })
+  expect(semesters[3]).toMatchObject({ tag: '이번 학기', earned: 0, planned: 6 })
+  expect(semesters[4]).toMatchObject({ tag: '다음 학기', earned: 0, planned: 3 })
+  expect(semesterLabels(semesters[0])).toEqual([{ text: '이수 3학점', recorded: true }])
+  expect(semesterLabels(semesters[3])).toEqual([{ text: '계획 6학점', recorded: false }])
+  expect(semesters.reduce((sum, semester) => sum + semester.planned, 0)).toBe(12)
 })
 
 test('기존 세션은 누락된 기본 과목을 재생성하지 않고 원래 표시 학기를 복원한다', () => {

@@ -6,7 +6,7 @@ import { termLabel } from '../data/plan'
 import { getCourse } from '../data/roadmate'
 import { getSenior, sameTracks } from '../data/seniors'
 import type { Plan } from '../usePlan'
-import { roadmapTerms } from './roadmapItems'
+import { roadmapTerms, semesterLabels } from './roadmapItems'
 
 export function Roadmap({ plan }: { plan: Plan }) {
   const [params] = useSearchParams()
@@ -38,7 +38,8 @@ export function Roadmap({ plan }: { plan: Plan }) {
 }
 
 function NextSemester({ plan }: { plan: Plan }) {
-  const next = roadmapTerms(plan).find(({ isRecord }) => !isRecord)
+  const next = roadmapTerms(plan).find(({ isUpcoming }) => isUpcoming)
+  const planned = next?.rows.filter((row) => !row.isRecord) ?? []
   const senior = getSenior('S01')
   return (
     <>
@@ -50,7 +51,7 @@ function NextSemester({ plan }: { plan: Plan }) {
                 {termLabel(next.term)}
               </h1>
               <p className="text-[13px] font-medium text-sub">
-                계획 <strong className="text-[15px] text-brand">{next.credits}학점</strong>
+                계획 <strong className="text-[15px] text-brand">{next.planned}학점</strong>
               </p>
               <Link
                 className="ml-auto flex min-h-11 items-center text-[13px] font-bold text-brand"
@@ -60,10 +61,10 @@ function NextSemester({ plan }: { plan: Plan }) {
                 + 추가·편집
               </Link>
             </div>
-            {!next.rows.length && (
+            {!planned.length && (
               <p className="py-4 text-sm text-sub">다음 학기에 담은 과목이나 활동이 없어요.</p>
             )}
-            {next.rows.map(({ id, name, course, category }) => {
+            {planned.map(({ id, name, course, category }) => {
               const Icon = course ? Layers : GraduationCap
               const timing = course?.id === 'RM011'
               return (
@@ -203,7 +204,8 @@ function Timeline({ plan }: { plan: Plan }) {
             <h2 className="font-display text-xl/[30px] font-bold">{year}학년</h2>
             {semesters
               .filter(({ term }) => term.startsWith(year + '-'))
-              .map(({ term, credits, rows, tag, isRecord }) => {
+              .map((semester) => {
+                const { term, rows, tag, isUpcoming, earned, planned } = semester
                 const current = plan.studentTerm === term
                 const courses = rows.filter((row) => row.course)
                 const extras = rows.filter((row) => !row.course)
@@ -219,21 +221,26 @@ function Timeline({ plan }: { plan: Plan }) {
                         'absolute top-[17px] left-1.5 size-[11px] rounded-full border-2 ' +
                         (current
                           ? 'border-canvas bg-current-term ring-2 ring-current-term'
-                          : isRecord
-                            ? 'border-ocean'
-                            : 'border-brand')
+                          : earned
+                            ? 'border-ocean bg-ocean'
+                            : planned || isUpcoming
+                              ? 'border-brand'
+                              : 'border-muted')
                       }
                     />
                     <span className="flex items-center justify-between gap-1">
                       <strong className="flex-1">{termLabel(term)}</strong>
-                      <span className={isRecord ? 'text-ocean' : 'text-brand'}>
-                        {isRecord && '이수 '}
-                        {credits}학점
+                      <span className="flex flex-col items-end">
+                        {semesterLabels(semester).map(({ text, recorded }) => (
+                          <span key={text} className={recorded ? 'text-ocean' : 'text-brand'}>
+                            {text}
+                          </span>
+                        ))}
                       </span>
                       <span
                         className={
                           'flex min-w-[28%] items-center justify-end gap-1 text-[12px] font-bold ' +
-                          (current ? 'text-orange' : isRecord ? 'text-sub' : 'text-brand')
+                          (current ? 'text-orange' : isUpcoming ? 'text-brand' : 'text-sub')
                         }
                       >
                         {tag || '수강 계획'}{' '}
@@ -246,12 +253,13 @@ function Timeline({ plan }: { plan: Plan }) {
                         {courses.length > 1 && ' 외 ' + (courses.length - 1) + '과목'}
                       </span>
                     )}
-                    {!!extras.length && (
-                      <span className="text-[13px] text-purple">
-                        ◆ {extras[0].name}
-                        {extras.length > 1 && ' 외 ' + (extras.length - 1) + '개'}
+                    {extras.map((activity) => (
+                      <span key={activity.id} className="flex gap-1 text-[13px] text-purple">
+                        <span aria-hidden>◆</span>
+                        <span className="sr-only">비교과</span>
+                        {activity.name}
                       </span>
-                    )}
+                    ))}
                   </Link>
                 )
               })}
@@ -263,13 +271,17 @@ function Timeline({ plan }: { plan: Plan }) {
         state={{ from: 'timeline' }}
         to="/roadmap/goal"
       >
-        졸업 후 5년 계획 <ChevronRight size={18} aria-hidden />
+        <span className="py-1">
+          졸업 후 5년 계획
+          {goal && <span className="ml-2 text-xs font-medium">저장한 목표</span>}
+          {goal && (
+            <span className="block text-xs/5 font-medium" role="status">
+              졸업 후 {goal.years}년 · {goal.name}
+            </span>
+          )}
+        </span>
+        <ChevronRight className="shrink-0" size={18} aria-hidden />
       </Link>
-      {goal && (
-        <p className="mt-3 rounded-xl bg-pale p-4 text-sm font-bold text-brand">
-          졸업 후 {goal.years}년 · {goal.name}
-        </p>
-      )}
       <p className="mt-4 text-center text-xs text-sub">
         선택 사항이에요. 재학 중 학점에는 영향을 주지 않아요.
       </p>
