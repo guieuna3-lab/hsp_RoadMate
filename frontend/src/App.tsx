@@ -1,10 +1,12 @@
-import { useLayoutEffect } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { useLayoutEffect, useRef } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { Layout } from './components/Layout'
 import { Welcome } from './pages/Welcome'
 import { Onboarding } from './pages/Onboarding'
 import { Roadmap } from './pages/Roadmap'
 import { Seniors } from './pages/Seniors'
+import { SeniorDetail } from './pages/SeniorDetail'
+import { SeniorImport } from './pages/SeniorImport'
 import { Timetable } from './pages/Timetable'
 import { Credits, Profile } from './pages/Student'
 import { usePlan } from './usePlan'
@@ -12,13 +14,27 @@ import { usePlan } from './usePlan'
 export default function App() {
   const plan = usePlan()
   const navigate = useNavigate()
-  const { pathname, search } = useLocation()
-  const question = pathname === '/start' ? search : ''
+  const { pathname, key } = useLocation()
+  const navigation = useNavigationType()
+  const positions = useRef(new Map<string, number>())
 
   useLayoutEffect(() => {
     document.getElementById('root')?.scrollTo(0, 0)
-    document.querySelector('main')?.scrollTo(0, 0)
-  }, [pathname, question])
+    const main = document.querySelector('main')
+    if (!main) return
+    // 뒤로 이동하면 탐색 위치를 복원하고 질문은 항상 처음부터 보여준다.
+    const saved = positions.current
+    if (pathname !== '/roadmap' || navigation !== 'REPLACE') {
+      main.scrollTop = navigation === 'POP' && pathname !== '/start' ? (saved.get(key) ?? 0) : 0
+    }
+    function remember() {
+      if (saved.size >= 32 && !saved.has(key)) saved.delete(saved.keys().next().value ?? '')
+      saved.set(key, main?.scrollTop ?? 0)
+    }
+    remember()
+    main.addEventListener('scroll', remember)
+    return () => main.removeEventListener('scroll', remember)
+  }, [pathname, key, navigation])
 
   function finish(tracks: string[]) {
     plan.confirmTracks(tracks)
@@ -39,6 +55,8 @@ export default function App() {
           />
         }
       />
+      <Route path="/seniors/:seniorId" element={<SeniorDetail />} />
+      <Route path="/seniors/:seniorId/import" element={<SeniorImport plan={plan} />} />
       <Route element={<Layout />}>
         <Route path="/roadmap" element={<Roadmap plan={plan} />} />
         <Route path="/seniors" element={<Seniors plan={plan} />} />

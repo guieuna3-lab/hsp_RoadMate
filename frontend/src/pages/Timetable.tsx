@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react'
 import { ChevronLeft, Info, UsersRound } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Header } from '../components/Layout'
+import { MissingSenior } from '../components/SeniorFrame'
+import { importOptions } from '../data/importPlan'
 import { credits, termLabel } from '../data/plan'
-import { getCourse, placements, seniors, terms } from '../data/roadmate'
+import { getCourse, placements, terms } from '../data/roadmate'
 import type { Placement } from '../data/roadmate'
+import { getSenior, profiles, sameTracks } from '../data/seniors'
 import type { Plan } from '../usePlan'
 
 const days = ['월', '화', '수', '목', '금']
@@ -15,14 +18,23 @@ const colors = [
   'bg-cream text-orange',
   'bg-rose text-red',
 ]
-const names = ['공공기관', '도서관 개발', '데이터 분석']
-
 function minutesFromNine(time: string) {
   const [hour, minute] = time.split(':').map(Number)
   return (hour - 9) * 60 + minute
 }
 
-function Week({ items, onOpen }: { items: Placement[]; onOpen: (item: Placement) => void }) {
+function Week({
+  items,
+  term,
+  isRecord,
+  onOpen,
+}: {
+  items: Placement[]
+  term: string
+  isRecord: boolean
+  onOpen: (item: Placement) => void
+}) {
+  const pending = items.filter((item) => !item.meetings.length)
   return (
     <section
       aria-label="주간 시간표"
@@ -73,57 +85,96 @@ function Week({ items, onOpen }: { items: Placement[]; onOpen: (item: Placement)
           )),
         )}
         {!items.length && (
-          <div className="absolute inset-x-1 top-1/2 -translate-y-1/2 rounded-2xl border border-line bg-white p-5 text-center shadow-md">
-            <p className="font-bold">이 학기에 등록한 수업이 없어요</p>
-            <p className="mt-1 text-[13px] text-muted">다른 학기를 선택해 보세요.</p>
+          <div className="absolute inset-x-1 top-1/2 -translate-y-1/2 rounded-2xl border border-line bg-white p-4 text-center">
+            <p className="font-bold">
+              {isRecord ? '등록한 이수 과목이 없어요' : '이 학기에 등록한 수업이 없어요'}
+            </p>
+            <Link
+              className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-pale text-sm font-bold text-deep"
+              to={isRecord ? '/credits' : '/seniors?term=' + term}
+            >
+              {isRecord ? '이수 기록 등록' : '선배 탐색으로 이동'}
+            </Link>
           </div>
         )}
       </div>
+      {pending.length > 0 && (
+        <div className="mt-4 -ml-6 space-y-1">
+          {pending.map((item) => (
+            <button
+              key={item.id}
+              className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-soft px-3 text-left text-sm font-medium"
+              onClick={() => onOpen(item)}
+            >
+              <span className="pill shrink-0 bg-cream text-orange">시간 미정</span>
+              {getCourse(item.courseId).name}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   )
 }
 
 export function Timetable({ plan }: { plan: Plan }) {
+  const navigate = useNavigate()
+  const { state } = useLocation()
   const [params, setParams] = useSearchParams()
-  const senior = seniors.find((item) => item.id === params.get('senior'))
-  const term = senior?.previewTerm ?? plan.term
-  const items = senior
-    ? placements.filter((row) => row.term === term && row.seniorIds.includes(senior.id))
-    : plan.selected.filter((row) => row.term === term)
   const [detail, setDetail] = useState<Placement>()
   const dialog = useRef<HTMLDialogElement>(null)
+  const senior = getSenior(params.get('senior'))
+  if (params.has('senior') && !senior) return <MissingSenior />
+
+  const suggested = profiles.find((item) => sameTracks(item, plan.tracks))
+  const term = senior?.previewTerm ?? plan.term
+  const targetTerm = params.get('term')
+  const termQuery = targetTerm && terms.includes(targetTerm) ? '?term=' + targetTerm : ''
+  const isRecord = terms.indexOf(term) <= terms.indexOf(plan.studentTerm)
+  const items = senior
+    ? placements.filter((row) => row.term === term && row.seniorIds.includes(senior.seniorId))
+    : plan.selected.filter((row) => row.term === term)
   const course = detail && getCourse(detail.courseId)
-  const added = plan.selected.some((item) => item.courseId === detail?.courseId)
+  const status =
+    senior &&
+    detail &&
+    importOptions(plan.state, senior.seniorId)
+      .find((semester) => semester.term === term)
+      ?.items.find((item) => item.id === detail.id)?.status
 
   return (
     <>
       {senior ? (
         <>
           <div className="flex min-h-11 items-center justify-between">
-            <Link
+            <button
               className="-ml-3 flex min-h-11 items-center text-[21px] font-bold"
-              to="/timetable"
+              aria-label="뒤로"
+              onClick={() =>
+                state?.from === 'detail' ? navigate(-1) : navigate('/timetable', { replace: true })
+              }
             >
-              <ChevronLeft className="mx-2" size={20} />
+              <ChevronLeft className="mx-2" size={20} aria-hidden />
               선배 시간표
-            </Link>
+            </button>
             <span className="text-xs text-sub">
               {termLabel(term)} ·{' '}
               <strong className="text-sm text-brand">{credits(items)}학점</strong>
             </span>
           </div>
           <div className="mt-2.5 flex gap-1.5">
-            {seniors.map((item, i) => (
+            {profiles.map((item) => (
               <button
                 className="choice"
-                key={item.id}
-                aria-pressed={senior.id === item.id}
+                key={item.seniorId}
+                aria-pressed={senior.seniorId === item.seniorId}
                 onClick={() => {
                   setDetail(undefined)
-                  setParams({ senior: item.id }, { replace: true })
+                  const next = new URLSearchParams(params)
+                  next.set('senior', item.seniorId)
+                  setParams(next, { replace: true, state })
                 }}
               >
-                {names[i]}
+                {item.shortName}
               </button>
             ))}
           </div>
@@ -131,13 +182,15 @@ export function Timetable({ plan }: { plan: Plan }) {
       ) : (
         <>
           <Header title="시간표">
-            <Link
-              to="/timetable?senior=S01"
-              className="flex min-h-11 items-center gap-1.5 rounded-[13px] bg-white px-3 text-sm font-medium text-deep"
-            >
-              <UsersRound size={18} />
-              선배 시간표
-            </Link>
+            {suggested && (
+              <Link
+                to={'/timetable?senior=' + suggested.seniorId}
+                className="flex min-h-11 items-center gap-1.5 rounded-[13px] bg-white px-3 text-sm font-medium text-deep"
+              >
+                <UsersRound size={18} />
+                선배 시간표
+              </Link>
+            )}
           </Header>
           <div className="flex items-center justify-between">
             <select
@@ -153,32 +206,52 @@ export function Timetable({ plan }: { plan: Plan }) {
               ))}
             </select>
             <span className="pill bg-pale px-4 text-sm text-deep">
-              {term.startsWith('1-') ? '이수' : '계획'} {credits(items)}학점
+              {isRecord ? '이수' : '계획'} {credits(items)}학점
             </span>
           </div>
         </>
       )}
       <Week
         items={items}
+        term={term}
+        isRecord={isRecord}
         onOpen={(item) => {
           setDetail(item)
           dialog.current?.showModal()
         }}
       />
-      <p className="my-5 flex items-center justify-center gap-1.5 text-[13px] text-sub">
-        <Info size={16} className="shrink-0" />
-        {senior
-          ? '가상 선배 사례예요. 요일과 시간은 예시입니다.'
-          : '수업 시간은 예시예요. 과목을 누르면 상세 정보가 열려요.'}
-      </p>
       {senior ? (
-        <Link to="/timetable" className="primary">
-          내 시간표 보기
-        </Link>
+        <>
+          <div className="my-2 flex items-center justify-between gap-2 text-[13px]">
+            <p className="flex items-center gap-1.5 text-sub">
+              <Info size={16} aria-hidden className="shrink-0" />
+              {senior.isFictional && '가상 사례 · '}예시 수업 시간
+            </p>
+            <Link
+              to="/timetable"
+              className="flex min-h-11 shrink-0 items-center font-bold text-deep"
+            >
+              내 시간표 보기
+            </Link>
+          </div>
+          <Link
+            to={'/seniors/' + senior.seniorId + '/import' + termQuery}
+            state={{ from: 'timetable' }}
+            className="primary"
+          >
+            이 선배의 과목·활동 골라 담기
+          </Link>
+        </>
       ) : (
-        <Link to="/roadmap" className="primary bg-pale text-deep active:text-white">
-          내 로드맵에서 보기
-        </Link>
+        <>
+          <p className="my-5 flex items-center justify-center gap-1.5 text-[13px] text-sub">
+            <Info size={16} aria-hidden className="shrink-0" />
+            수업 시간은 예시예요. 과목을 누르면 상세 정보가 열려요.
+          </p>
+          <Link to="/roadmap" className="primary bg-pale text-deep active:text-white">
+            내 로드맵에서 보기
+          </Link>
+        </>
       )}
       <dialog
         ref={dialog}
@@ -195,6 +268,7 @@ export function Timetable({ plan }: { plan: Plan }) {
               {course.track} · {course.category} · {course.credits}학점
             </p>
             <div className="my-5 space-y-2 rounded-xl bg-soft p-4 text-sm font-bold">
+              {!detail.meetings.length && <p>시간 미정</p>}
               {detail.meetings.map(({ isoWeekday, start, end }) => (
                 <p key={isoWeekday + start}>
                   {days[isoWeekday - 1]}요일 <span className="ml-3">{start}</span> – {end}
@@ -206,11 +280,15 @@ export function Timetable({ plan }: { plan: Plan }) {
             </p>
             {senior && (
               <button
-                disabled={added}
+                disabled={status !== 'available'}
                 className="primary mb-2"
-                onClick={() => plan.assign(course.id, detail)}
+                onClick={() => plan.importItems(senior.seniorId, [detail.id])}
               >
-                {added ? '내 로드맵에 담긴 과목이에요' : '내 로드맵에 담기'}
+                {status === 'available'
+                  ? '내 로드맵에 담기'
+                  : status === 'added'
+                    ? '내 로드맵에 담긴 과목이에요'
+                    : '참고용 과목이에요'}
               </button>
             )}
             <button

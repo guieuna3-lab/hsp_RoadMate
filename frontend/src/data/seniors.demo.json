@@ -1,0 +1,155 @@
+{
+  "profiles": [
+    {
+      "seniorId": "S01",
+      "shortName": "공공기관",
+      "keywords": ["데이터", "공공기관", "DB"],
+      "tracks": ["지식정보문화", "빅데이터"],
+      "cohort": "20년대 입학",
+      "advice": "두 트랙에서 DB를 같이 배우니 이해가 빨랐어요. SQLD는 2학년 때 따두는 걸 추천해요.",
+      "summary": "같은 두 트랙으로 공공기관 진로를 준비했어요",
+      "representativeCourseIds": ["RM003", "RM005"],
+      "representativeActivityId": "sqld"
+    },
+    {
+      "seniorId": "S02",
+      "shortName": "도서관 개발",
+      "keywords": ["데이터", "도서관 시스템"],
+      "tracks": ["지식정보문화", "빅데이터"],
+      "cohort": "20년대 입학",
+      "advice": "빅데이터트랙을 희망한다면 1학년 때 컴퓨터프로그래밍 B0 이상을 꼭 챙기세요.",
+      "summary": "도서관 시스템 개발을 준비했어요",
+      "representativeCourseIds": ["RM009", "RM010"],
+      "representativeActivityId": "coding-study"
+    },
+    {
+      "seniorId": "S03",
+      "shortName": "데이터 분석",
+      "keywords": ["AI", "검색", "소셜데이터"],
+      "tracks": ["지식정보문화", "빅데이터"],
+      "cohort": "20년대 입학",
+      "advice": "통계와 선형대수를 미리 배워 둔 게 데이터마이닝 수업을 들을 때 큰 도움이 됐어요.",
+      "summary": "같은 두 트랙을 공부했어요",
+      "representativeCourseIds": ["RM011", "RM006"],
+      "representativeActivityId": "visualization"
+    }
+  ],
+  "activities": [
+    {
+      "id": "sqld",
+      "name": "SQLD 취득",
+      "category": "자격증"
+    },
+    {
+      "id": "data-lecture",
+      "name": "교내 데이터 분석 특강 수강",
+      "category": "비교과"
+    },
+    {
+      "id": "adsp",
+      "name": "ADsP 취득",
+      "category": "자격증"
+    },
+    {
+      "id": "ipp",
+      "name": "공공기관 IPP 현장실습",
+      "category": "대외활동"
+    },
+    {
+      "id": "coding-study",
+      "name": "코딩 스터디 소모임",
+      "category": "비교과"
+    },
+    {
+      "id": "engineer-written",
+      "name": "정보처리기사 필기 합격",
+      "category": "자격증"
+    },
+    {
+      "id": "library-intern",
+      "name": "도서관시스템 기업 인턴",
+      "category": "대외활동"
+    },
+    {
+      "id": "visualization",
+      "name": "데이터 시각화 공모전 참가",
+      "category": "비교과"
+    },
+    {
+      "id": "career-camp",
+      "name": "취업 캠프 참여",
+      "category": "비교과"
+    }
+  ],
+  "activityPlacements": [
+    {
+      "id": "S01-2-2-sqld",
+      "seniorId": "S01",
+      "term": "2-2",
+      "activityId": "sqld"
+    },
+    {
+      "id": "S01-3-1-data-lecture",
+      "seniorId": "S01",
+      "term": "3-1",
+      "activityId": "data-lecture"
+    },
+    {
+      "id": "S01-3-2-adsp",
+      "seniorId": "S01",
+      "term": "3-2",
+      "activityId": "adsp"
+    },
+    {
+      "id": "S01-4-2-ipp",
+      "seniorId": "S01",
+      "term": "4-2",
+      "activityId": "ipp"
+    },
+    {
+      "id": "S02-2-1-coding-study",
+      "seniorId": "S02",
+      "term": "2-1",
+      "activityId": "coding-study"
+    },
+    {
+      "id": "S02-3-1-engineer-written",
+      "seniorId": "S02",
+      "term": "3-1",
+      "activityId": "engineer-written"
+    },
+    {
+      "id": "S02-4-1-library-intern",
+      "seniorId": "S02",
+      "term": "4-1",
+      "activityId": "library-intern"
+    },
+    {
+      "id": "S03-2-2-visualization",
+      "seniorId": "S03",
+      "term": "2-2",
+      "activityId": "visualization"
+    },
+    {
+      "id": "S03-3-2-adsp",
+      "seniorId": "S03",
+      "term": "3-2",
+      "activityId": "adsp"
+    },
+    {
+      "id": "S03-4-1-career-camp",
+      "seniorId": "S03",
+      "term": "4-1",
+      "activityId": "career-camp"
+    }
+  ],
+  "unavailable": [
+    {
+      "id": "library-practice-2026",
+      "name": "문헌정보학 현장실습",
+      "term": "4-2",
+      "status": "2026년 미개설",
+      "seniorIds": ["S01", "S02", "S03"]
+    }
+  ]
+}

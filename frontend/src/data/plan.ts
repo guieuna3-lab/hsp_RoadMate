@@ -7,10 +7,12 @@ import {
   terms,
 } from './roadmate'
 import type { Placement } from './roadmate'
+import { resolveActivities } from './seniors'
 
 export type PlanState = {
   tracks: string[]
   ids: string[]
+  activityIds?: string[]
   term: string
   studentTerm: string
 }
@@ -60,6 +62,7 @@ export function createPlan(tracks: string[], studentTerm: string, previous?: Pla
   return {
     tracks: [...tracks],
     ids: uniquePlacementIds([...(previous?.ids ?? []), ...defaults]),
+    activityIds: previous?.activityIds ?? [],
     term: previous?.term ?? firstTerm,
     studentTerm,
   }
@@ -78,7 +81,11 @@ export function restorePlan(value: unknown): PlanState | undefined {
   // v1에는 시간표에서 보고 있던 학기만 저장했다.
   const studentTerm = 'studentTerm' in value ? value.studentTerm : demoStudentTerm
   if (!isTrackPair(tracks) || !Array.isArray(ids) || !isTerm(term) || !isTerm(studentTerm)) return
-  return { tracks: [...tracks], ids: uniquePlacementIds(ids), term, studentTerm }
+  const plan: PlanState = { tracks: [...tracks], ids: uniquePlacementIds(ids), term, studentTerm }
+  if ('activityIds' in value) {
+    plan.activityIds = resolveActivities(value.activityIds).map((row) => row.id)
+  }
+  return plan
 }
 
 function semesterTag(offset: number) {
