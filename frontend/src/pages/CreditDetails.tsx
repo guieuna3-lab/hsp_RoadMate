@@ -4,7 +4,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import blueprint from '../assets/blueprint.svg'
 import { TrackNotice } from '../components/SeniorFrame'
 import { earnedCredits, trackSummary, trackTarget } from '../data/credits'
-import { credits, termLabel } from '../data/plan'
+import { buildSemesters, termLabel } from '../data/plan'
 import { getCourse, placements, terms } from '../data/roadmate'
 import type { Plan } from '../usePlan'
 import { CreditBar } from './Student'
@@ -291,8 +291,8 @@ export function CreditRecord({ plan }: Props) {
   )
 }
 
-function progress(value: number, target: number) {
-  return value + ' / ' + target + '학점 · ' + Math.round((value * 100) / target) + '%'
+function progress(value: number, target: number, applied: number) {
+  return value + ' / ' + target + '학점 · ' + Math.round((applied * 100) / target) + '%'
 }
 
 export function CreditDetails({ plan }: Props) {
@@ -315,30 +315,34 @@ export function CreditDetails({ plan }: Props) {
         </strong>
         <p className="mt-1 text-[13px] text-sub">같은 과목은 한 번만 계산해요.</p>
       </div>
-      {trackSummary(plan.tracks, plan.selected).map(({ track, earned, target, rows }, i) => (
-        <section className="mb-2 rounded-[20px] bg-white px-4 py-3" key={track}>
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <h2 className="text-lg font-bold">
-              {i + 1}트랙 · {track}
-            </h2>
-            <span className="text-sm text-ocean">{progress(earned, target)}</span>
-          </div>
-          {rows.map((row) => (
-            <div key={row.category} className="mt-2">
-              <p className="flex justify-between text-[13px] font-medium">
-                {row.category}
-                <span className="text-sub">{progress(row.earned, row.target)}</span>
-              </p>
-              <CreditBar earned={row.earned} target={row.target} />
+      {trackSummary(plan.tracks, plan.selected).map(
+        ({ track, earned, appliedEarned, target, rows }, i) => (
+          <section className="mb-2 rounded-[20px] bg-white px-4 py-3" key={track}>
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <h2 className="text-lg font-bold">
+                {i + 1}트랙 · {track}
+              </h2>
+              <span className="text-sm text-ocean">{progress(earned, target, appliedEarned)}</span>
             </div>
-          ))}
-          {i === plan.tracks.length - 1 && (
-            <p className="mt-3 text-[13px]/5 text-sub">
-              선배에게서 가져온 과목은 수강 예정으로 표시돼요. 이수 학점에는 포함되지 않아요.
-            </p>
-          )}
-        </section>
-      ))}
+            {rows.map((row) => (
+              <div key={row.category} className="mt-2">
+                <p className="flex justify-between text-[13px] font-medium">
+                  {row.category}
+                  <span className="text-sub">
+                    {progress(row.earned, row.target, row.appliedEarned)}
+                  </span>
+                </p>
+                <CreditBar earned={row.appliedEarned} target={row.target} />
+              </div>
+            ))}
+            {i === plan.tracks.length - 1 && (
+              <p className="mt-3 text-[13px]/5 text-sub">
+                선배에게서 가져온 과목은 수강 예정으로 표시돼요. 이수 학점에는 포함되지 않아요.
+              </p>
+            )}
+          </section>
+        ),
+      )}
       <TrackNotice />
     </CreditFrame>
   )
@@ -346,6 +350,9 @@ export function CreditDetails({ plan }: Props) {
 
 export function PdfPreview({ plan }: Props) {
   const back = useBack('/credits')
+  const semesters = buildSemesters(plan.selected, plan.tracks, plan.studentTerm).filter(
+    (row) => row.isUpcoming || row.planned > 0,
+  )
   return (
     <CreditFrame
       title="대표 로드맵 PDF"
@@ -378,15 +385,11 @@ export function PdfPreview({ plan }: Props) {
         </section>
         <section className="space-y-2.5">
           <h3 className="text-[15px] font-bold text-ink">학기별 수강 계획</h3>
-          {terms.slice(terms.indexOf(plan.studentTerm) + 1).map((term) => (
+          {!semesters.length && <p>저장된 수강 계획이 없어요.</p>}
+          {semesters.map(({ term, planned }) => (
             <p key={term} className="flex justify-between">
               {termLabel(term)}
-              <strong className="text-brand">
-                {credits(
-                  plan.selected.filter((row) => row.term === term && row.slotType === 'plan'),
-                )}
-                학점
-              </strong>
+              <strong className="text-brand">{planned}학점</strong>
             </p>
           ))}
         </section>

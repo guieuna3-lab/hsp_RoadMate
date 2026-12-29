@@ -41,19 +41,21 @@ export function Progress({ plan }: Props) {
         지금까지 이수
         <strong className="text-ocean">등록한 교과목 {earnedCredits(plan.selected)}학점</strong>
       </p>
-      {trackSummary(plan.tracks, plan.selected).map(({ track, earned, target }, i) => (
-        <div key={track} className="mt-3 text-sm">
-          <p className="flex justify-between">
-            <span>
-              {i + 1}트랙 · {track}
-            </span>
-            <span className="text-ocean">
-              {earned} / {target}학점
-            </span>
-          </p>
-          <CreditBar target={target} earned={earned} />
-        </div>
-      ))}
+      {trackSummary(plan.tracks, plan.selected).map(
+        ({ track, earned, appliedEarned, target }, i) => (
+          <div key={track} className="mt-3 text-sm">
+            <p className="flex justify-between">
+              <span>
+                {i + 1}트랙 · {track}
+              </span>
+              <span className="text-ocean">
+                {earned} / {target}학점
+              </span>
+            </p>
+            <CreditBar target={target} earned={appliedEarned} />
+          </div>
+        ),
+      )}
     </section>
   )
 }
@@ -75,7 +77,7 @@ function TrackTable({
           {earned} / {target}학점
         </span>
       </div>
-      <CreditBar earned={earned} planned={planned} target={target} />
+      <CreditBar earned={summary.appliedEarned} planned={summary.appliedPlanned} target={target} />
       <p className="mt-2 mb-2 flex flex-wrap justify-between gap-1 text-xs/4.5 font-medium text-sub">
         <strong className="text-brand">수강 계획 {planned}학점</strong>
         <span>계획 반영 후 {remaining}학점 남음</span>
@@ -155,8 +157,8 @@ export function Credits({ plan }: Props) {
         <TrackTable key={summary.track} summary={summary} index={index} />
       ))}
       <p className="my-3 text-[13px]/5 text-sub">
-        ¹ 남음은 수강 계획대로 모두 이수했을 때 구분별로 더 필요한 학점이에요. 같은 과목은 한 번만
-        계산해요.
+        ¹ 남음은 수강 계획대로 모두 이수했을 때 구분별로 더 필요한 학점이에요. 진행 막대는 구분별
+        기준까지만 채워져요. 같은 과목은 한 번만 계산해요.
       </p>
       <TrackNotice />
       <p className="mt-3 text-[13px]/5 text-sub">
