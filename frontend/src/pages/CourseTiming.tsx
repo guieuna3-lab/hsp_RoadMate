@@ -1,18 +1,37 @@
 import { ArrowLeftRight, BriefcaseBusiness, ChartColumn } from 'lucide-react'
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { SeniorFrame } from '../components/SeniorFrame'
 import { termLabel } from '../data/plan'
 import { isUpcoming } from '../data/planEdits'
-import { getCourse, placements } from '../data/roadmate'
+import { timingOptions } from '../data/importPlan'
+import { getCourse, type Placement } from '../data/roadmate'
 import { getSenior } from '../data/seniors'
 import type { Plan } from '../usePlan'
+import { readView, saveView } from '../viewHistory'
 
 export function CourseTiming({ plan }: { plan: Plan }) {
   const navigate = useNavigate()
   const location = useLocation()
   const course = getCourse('RM011')
-  const rows = placements.filter((row) => row.courseId === course.id && row.slotType === 'plan')
+  const rows = timingOptions
+  const comparison: string | undefined = location.state?.comparison
+  const [choice, setChoice] = useState<string | null>(() => {
+    if (!comparison) return null
+    const timing = readView(comparison)?.timing
+    return timing === undefined ? location.state?.choice : timing
+  })
   const existing = plan.selected.find((row) => row.courseId === course.id)
+  const pending = comparison && !existing ? rows.find((row) => row.id === choice) : undefined
+  const selected = existing ?? pending
+  function choose(row: Placement | null) {
+    if (comparison) {
+      const timing = row?.id ?? null
+      saveView(comparison, { timing })
+      setChoice(timing)
+    } else if (row) plan.addItem(row.id)
+    else if (existing) plan.removeItem(existing.id)
+  }
   const back = () => (location.state?.from ? navigate(-1) : navigate('/roadmap', { replace: true }))
   return (
     <SeniorFrame
@@ -63,21 +82,29 @@ export function CourseTiming({ plan }: { plan: Plan }) {
       </section>
       <h2 className="mt-3 text-lg font-bold">내 수강 계획</h2>
       <p className="mt-1 text-sm text-sub">
-        한 학기에만 담을 수 있어요. 계획에 {course.credits}학점이 반영돼요.
+        {comparison
+          ? existing
+            ? '기존 계획은 내 로드맵의 추가·편집에서 변경할 수 있어요.'
+            : '한 학기만 선택해 주세요. 비교 화면에서 최종 반영하기 전까지는 계획이 바뀌지 않아요.'
+          : '한 학기에만 담을 수 있어요. 계획에 ' + course.credits + '학점이 반영돼요.'}
       </p>
-      {existing ? (
+      {selected ? (
         <div
           role="status"
           className="my-3 flex items-center gap-3 rounded-xl bg-pale p-3 text-sm text-brand"
         >
           <ArrowLeftRight size={18} />
           <span className="flex-1">
-            {termLabel(existing.term)}에{' '}
-            {existing.slotType === 'record' ? '이수했어요.' : '담았어요.'}
+            {termLabel(selected.term)}
+            {pending
+              ? ' 선택 중'
+              : selected.slotType === 'record'
+                ? '에 이수했어요.'
+                : '에 담았어요.'}
           </span>
-          {existing.slotType === 'plan' && (
-            <button className="size-11 font-bold" onClick={() => plan.removeItem(existing.id)}>
-              빼기
+          {selected.slotType === 'plan' && (!comparison || pending) && (
+            <button className="min-h-11 min-w-11 font-bold" onClick={() => choose(null)}>
+              {pending ? '선택 해제' : '빼기'}
             </button>
           )}
         </div>
@@ -87,10 +114,10 @@ export function CourseTiming({ plan }: { plan: Plan }) {
             <button
               key={row.id}
               disabled={!isUpcoming(plan.state, row.term)}
-              onClick={() => plan.addItem(row.id)}
+              onClick={() => choose(row)}
               className="min-h-12 rounded-xl bg-pale px-2 font-bold text-brand disabled:text-muted"
             >
-              {termLabel(row.term)} 담기
+              {termLabel(row.term)} {comparison ? '선택' : '담기'}
             </button>
           ))}
         </div>

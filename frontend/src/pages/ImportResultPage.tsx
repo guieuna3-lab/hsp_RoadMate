@@ -2,7 +2,8 @@ import { Undo2, ChevronRight, Plus } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import blueprint from '../assets/blueprint.svg'
 import { SeniorFrame } from '../components/SeniorFrame'
-import { credits, termLabel } from '../data/plan'
+import { termLabel } from '../data/plan'
+import { termTotal } from '../data/importPlan'
 import { getCourse, placements, terms } from '../data/roadmate'
 import { resolveActivities } from '../data/seniors'
 import type { Plan } from '../usePlan'
@@ -32,11 +33,7 @@ export function ImportResultPage({ plan }: { plan: Plan }) {
     })),
   ].sort((a, b) => terms.indexOf(a.term) - terms.indexOf(b.term))
   const first = rows[0]?.term
-  const next = terms[terms.indexOf(plan.studentTerm) + 1]
-  const focus = courses[0]?.term ?? next
-  const total = credits(
-    plan.selected.filter((row) => row.term === focus && row.slotType === 'plan'),
-  )
+  const affected = [...new Set(rows.map((row) => row.term))]
   const overview = '/roadmap/semesters?term=' + (state?.preferred ?? first)
   const undo = receipt && !receipt.undone && receipt.active.length > 0
   return (
@@ -70,7 +67,7 @@ export function ImportResultPage({ plan }: { plan: Plan }) {
         </div>
       }
     >
-      <img src={blueprint} alt="" className="mt-1 w-24" />
+      <img src={blueprint} alt="" className="mt-1 w-[111px]" />
       <div role="status" className="mb-6">
         <p className="mt-3 text-xs font-bold text-brand">청사진 / 업데이트</p>
         <h1 className="page-title mt-3">
@@ -90,18 +87,60 @@ export function ImportResultPage({ plan }: { plan: Plan }) {
       </div>
       {receipt && (
         <>
-          {focus && (
-            <section className="flex items-center justify-between gap-1 rounded-xl bg-pale p-4 font-bold text-brand">
-              <h2>{termLabel(focus)} 계획 학점</h2>
-              <strong className="text-xl">{total}학점</strong>
-            </section>
-          )}
+          <section className="space-y-2 rounded-xl bg-pale p-4">
+            <h2 className="text-sm font-semibold">
+              {receipt.undone
+                ? '취소 후 내 계획'
+                : receipt.changes?.length
+                  ? '반영 당시 학기별 변화'
+                  : '현재 학기별 계획'}
+            </h2>
+            {affected.map((term) => {
+              const change = receipt.changes?.find((row) => row.term === term)
+              const current = termTotal(plan.state, term)
+              const showChange = !receipt.undone && change
+              return (
+                <div
+                  key={term}
+                  className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold"
+                >
+                  <h3>{termLabel(term)}</h3>
+                  <div className="ml-auto text-right text-sm">
+                    {courses.some((row) => row.term === term) && (
+                      <p className="text-brand">
+                        계획{' '}
+                        {showChange
+                          ? change.before.credits + ' → ' + change.after.credits + '학점'
+                          : current.credits + '학점'}
+                        {showChange && change.after.credits !== current.credits && (
+                          <span className="block text-xs text-sub">현재 {current.credits}학점</span>
+                        )}
+                      </p>
+                    )}
+                    {activities.some((row) => row.term === term) && (
+                      <p className="text-purple">
+                        비교과{' '}
+                        {showChange
+                          ? change.before.activities + ' → ' + change.after.activities + '개'
+                          : current.activities + '개'}
+                        {showChange && change.after.activities !== current.activities && (
+                          <span className="block text-xs text-sub">
+                            현재 {current.activities}개
+                          </span>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </section>
           <p className="mt-2 text-[13px] text-sub">
             비교과는 시간표와 이수 학점에 포함되지 않아요.
           </p>
           {!receipt.undone && (
             <section className="mt-6">
-              <h2 className="text-lg font-bold">방금 추가한 항목</h2>
+              <h2 className="text-lg font-bold">이번에 추가한 항목</h2>
               {rows.map((row) => (
                 <div
                   key={row.id}

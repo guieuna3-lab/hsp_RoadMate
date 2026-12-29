@@ -1,11 +1,19 @@
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ArrowLeftRight, Check, Minus } from 'lucide-react'
 import { MissingSenior, SeniorFrame, TrackNotice } from '../components/SeniorFrame'
-import { applyImport, importOptions, termChanges, type ImportOption } from '../data/importPlan'
+import {
+  applyImport,
+  importOptions,
+  selectTiming,
+  termChanges,
+  timingOptions,
+  type ImportOption,
+} from '../data/importPlan'
 import { credits, termLabel } from '../data/plan'
 import { terms } from '../data/roadmate'
 import { getSenior, type SeniorProfile } from '../data/seniors'
 import type { Plan } from '../usePlan'
+import { readView, viewKey } from '../viewHistory'
 
 type SelectionState = { from?: string; picks?: string[]; full?: boolean }
 
@@ -14,7 +22,7 @@ function statusText(item: ImportOption, term: string) {
   if (item.completed) return '이미 이수함 · 이수 기록에 등록됨'
   if (item.existingTerm)
     return item.existingTerm === term
-      ? '같은 학기에 있음 · 이미 담김'
+      ? '같은 학기에 있음 · ' + (item.kind === 'course' ? item.category : '이미 담김')
       : '다른 학기에 있음 · 내 계획 ' + termLabel(item.existingTerm)
   if (item.status === 'past') return '지난 학기·이번 학기 · 참고용'
   return item.kind === 'activity' ? '비교과 활동 · 학점 제외' : item.category + ' · 추가 가능'
@@ -34,12 +42,18 @@ function Option({
   toggle: () => void
 }) {
   const disabled = item.status !== 'available'
+  const location = useLocation()
   const activity = item.kind === 'activity'
   const unavailable = item.kind === 'unavailable'
   const different = item.existingTerm && item.existingTerm !== term && !item.completed
+  const same = item.existingTerm === term && !item.completed
+  const compact = full && (!disabled || same) && !item.seniorTerm
   const text =
-    (!full && item.sourceId === 'RM011' ? '선배의 ' + termLabel(term) + ' · ' : '') +
-    statusText(item, term)
+    (item.seniorTerm
+      ? '선배 ' + termLabel(item.seniorTerm) + ' · 내 선택 ' + termLabel(term) + ' · '
+      : !full && item.sourceId === 'RM011'
+        ? '선배의 ' + termLabel(term) + ' · '
+        : '') + statusText(item, term)
   const color = unavailable
     ? 'text-red'
     : item.completed
@@ -103,25 +117,37 @@ function Option({
           >
             {item.name}
           </strong>
-          <span id={'status-' + item.id} className={'block text-[13px]/5 ' + color}>
+          <span
+            id={'status-' + item.id}
+            className={compact ? 'sr-only' : 'block text-[13px]/5 ' + color}
+          >
             {text}
             {item.existingTerm && activity ? ' · 비교과' : ''}
           </span>
         </span>
-        {full && !unavailable && !item.completed && !different && (
+        {compact && (
           <span
             className={
-              'pill shrink-0 ' + (activity ? 'bg-lavender text-purple' : 'bg-white text-sub')
+              'pill shrink-0 ' +
+              (same
+                ? 'bg-pale text-brand'
+                : activity
+                  ? 'bg-lavender text-purple'
+                  : 'bg-white text-sub')
             }
           >
-            {item.category}
+            {same ? '이미 담김' : item.category}
           </span>
         )}
       </label>
       {item.sourceId === 'RM011' && (
         <Link
           to="/courses/RM011"
-          state={{ from: 'compare' }}
+          state={{
+            from: 'compare',
+            comparison: viewKey(location),
+            choice: selected ? item.id : null,
+          }}
           className="grid min-h-11 min-w-11 place-items-center text-sm font-semibold text-brand"
         >
           보기 ›
@@ -145,16 +171,19 @@ function Comparison({ plan, senior }: { plan: Plan; senior: SeniorProfile }) {
   const preferred = new URLSearchParams(location.search).get('term')
   const current = terms.indexOf(plan.studentTerm)
   const next = terms[current + 1]
-  const all = importOptions(plan.state, senior.seniorId)
+  const timing = readView(viewKey(location))?.timing
+  const initialPicks = state.picks ?? []
+  const picks = timing === undefined ? initialPicks : selectTiming(initialPicks, timing)
+  const timingId = timingOptions.find((row) => picks.includes(row.id))?.id
+  const all = importOptions(plan.state, senior.seniorId, timingId)
   const priority = all.find((s) => s.term === preferred && terms.indexOf(s.term) > current)
   const initialFull = !!priority || state.from === 'timetable'
   const full = state.full ?? initialFull
-  const picks = state.picks ?? []
   const ordered = [...all.slice(current + 1), ...all.slice(0, current + 1)].sort(
     (a, b) => Number(b === priority) - Number(a === priority),
   )
   const rows = ordered.flatMap(({ term, items }) => items.map((item) => ({ term, item })))
-  const preview = applyImport(plan.state, senior.seniorId, picks)
+  const preview = applyImport(plan.state, senior.seniorId, picks, undefined, timingId)
   const changes = termChanges(plan.state, preview.plan)
   const count = preview.result?.added.length ?? 0
   const unavailable = rows.filter(({ item }) => item.kind === 'unavailable')
@@ -174,7 +203,7 @@ function Comparison({ plan, senior }: { plan: Plan; senior: SeniorProfile }) {
     if (changes.full !== undefined) document.querySelector('main')?.scrollTo(0, 0)
     navigate(location.pathname + location.search, {
       replace: true,
-      state: { ...state, ...changes },
+      state: { ...state, picks, ...changes },
     })
   }
   function toggle(id: string) {
@@ -194,7 +223,7 @@ function Comparison({ plan, senior }: { plan: Plan; senior: SeniorProfile }) {
   }
   function confirm() {
     if (!count) return
-    const key = plan.importItems(senior.seniorId, picks)
+    const key = plan.importItems(senior.seniorId, picks, timingId)
     navigate('/imports/' + key, { replace: true, state: { preferred: priority?.term } })
   }
   const nextCredits = credits(plan.selected.filter((p) => p.term === next && p.slotType === 'plan'))
@@ -243,14 +272,14 @@ function Comparison({ plan, senior }: { plan: Plan; senior: SeniorProfile }) {
             <p className="text-sub">계획에 담아도 이수 학점은 바뀌지 않아요.</p>
           </div>
           <div className="mt-2 flex gap-2">
-            {(!full || count > 0) && (
-              <button
-                className={'primary bg-pale px-2 text-brand ' + (count ? 'w-[32%] text-sm' : '')}
-                onClick={() => update({ full: !full })}
-              >
-                {full ? '요약 보기' : count ? '전체 보기' : '전체 과목·활동 보기'}
-              </button>
-            )}
+            <button
+              className={
+                'primary bg-pale px-2 text-brand ' + (full || count ? 'w-[32%] text-sm' : '')
+              }
+              onClick={() => update({ full: !full })}
+            >
+              {full ? '요약 보기' : count ? '전체 보기' : '전체 과목·활동 보기'}
+            </button>
             {(full || count > 0) && (
               <button
                 className="primary min-w-0 flex-1 px-1 text-[15px]"
@@ -278,30 +307,24 @@ function Comparison({ plan, senior }: { plan: Plan; senior: SeniorProfile }) {
               {item.name} · {statusText(item, '')}
             </p>
           ))}
-          {!count && (
-            <button
-              className="min-h-11 text-sm font-bold text-brand"
-              onClick={() => update({ full: false })}
-            >
-              내 계획과 비교 ›
-            </button>
-          )}
-          {ordered.map(
-            ({ term, items }) =>
-              items.length > 0 && (
-                <section key={term} className="mb-3 rounded-2xl bg-soft p-3.5">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-bold">{termLabel(term)}</h2>
-                    {term === next ? (
-                      <span className="pill bg-pale text-brand">다음 학기</span>
-                    ) : terms.indexOf(term) <= current ? (
-                      <span className="pill bg-white text-sub">참고</span>
-                    ) : null}
-                  </div>
-                  {items.map((item) => option({ item, term }))}
-                </section>
-              ),
-          )}
+          <div className="mt-3">
+            {ordered.map(
+              ({ term, items }) =>
+                items.length > 0 && (
+                  <section key={term} className="mb-3 rounded-2xl bg-soft p-3.5">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-lg font-bold">{termLabel(term)}</h2>
+                      {term === next ? (
+                        <span className="pill bg-pale text-brand">다음 학기</span>
+                      ) : terms.indexOf(term) <= current ? (
+                        <span className="pill bg-white text-sub">참고</span>
+                      ) : null}
+                    </div>
+                    {items.map((item) => option({ item, term }))}
+                  </section>
+                ),
+            )}
+          </div>
         </>
       ) : (
         <>
