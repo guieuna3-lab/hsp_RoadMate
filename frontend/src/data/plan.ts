@@ -9,10 +9,29 @@ import {
 import type { Placement } from './roadmate'
 import { resolveActivities } from './seniors'
 
+export const goalNames = [
+  '공공기관 정보 관리 직무 탐색',
+  '데이터 분석 포트폴리오 완성',
+  '도서관 시스템 프로젝트 참여',
+]
+export type Goal = { name: string; years: 1 | 3 | 5 }
+
+// added는 당시 결과, active는 그중 아직 같은 추가 작업에 속한 배치다.
+export type Receipt = {
+  key: string
+  added: string[]
+  active: string[]
+  undone?: boolean
+  previousTerm?: string
+}
+
 export type PlanState = {
   tracks: string[]
   ids: string[]
   activityIds?: string[]
+  priorityIds?: string[]
+  goal?: Goal
+  receipts?: Receipt[]
   term: string
   studentTerm: string
 }
@@ -33,7 +52,7 @@ function isTerm(value: unknown): value is string {
   return typeof value === 'string' && terms.includes(value)
 }
 
-// 저장된 배치를 기본 배치보다 먼저 처리해 사용자가 정한 학기를 유지한다.
+// 같은 과목의 여러 배치가 저장돼 있으면 먼저 저장한 학기를 유지한다.
 function uniquePlacementIds(ids: unknown[]) {
   const byCourse = new Map<string, string>()
   for (const id of ids) {
@@ -48,6 +67,8 @@ export function createPlan(tracks: string[], studentTerm: string, previous?: Pla
   if (!isTrackPair(tracks)) throw new Error('서로 다른 시연 트랙 두 개를 선택해 주세요.')
   if (!isTerm(studentTerm)) throw new Error('등록되지 않은 학기입니다.')
 
+  // 기본 과목은 최초 생성에만 사용한다. 빈 계획도 사용자가 확정한 계획이다.
+  if (previous) return { ...previous, tracks: [...tracks], studentTerm }
   const currentIndex = terms.indexOf(studentTerm)
   const trackNames = tracks.map((name) => name + '트랙')
   const defaults = initialPlacements
@@ -61,14 +82,47 @@ export function createPlan(tracks: string[], studentTerm: string, previous?: Pla
     studentTerm === demoStudentTerm ? initialCalendarTerm : (terms[currentIndex + 1] ?? studentTerm)
   return {
     tracks: [...tracks],
-    ids: uniquePlacementIds([...(previous?.ids ?? []), ...defaults]),
-    activityIds: previous?.activityIds ?? [],
-    term: previous?.term ?? firstTerm,
+    ids: uniquePlacementIds(defaults),
+    activityIds: [],
+    term: firstTerm,
     studentTerm,
   }
 }
 
 export const defaultPlan = createPlan(demoTracks, demoStudentTerm)
+
+function restoreReceipts(raw: unknown, present: Set<string>): Receipt[] {
+  if (!Array.isArray(raw)) return []
+  const result: Receipt[] = []
+  for (const entry of raw) {
+    if (
+      !entry ||
+      typeof entry.key !== 'string' ||
+      !Array.isArray(entry.added) ||
+      !Array.isArray(entry.active)
+    )
+      continue
+    const added = [
+      ...new Set<string>(
+        entry.added.filter(
+          (id: unknown) =>
+            typeof id === 'string' &&
+            (placementsById.get(id)?.slotType === 'plan' || resolveActivities([id]).length),
+        ),
+      ),
+    ]
+    if (!added.length) continue
+    const active = added.filter((id) => present.has(id) && entry.active.includes(id))
+    result.push({
+      key: entry.key,
+      added,
+      active,
+      ...(entry.undone === true ? { undone: true } : {}),
+      ...(isTerm(entry.previousTerm) ? { previousTerm: entry.previousTerm } : {}),
+    })
+  }
+  return result
+}
 
 export function restorePlan(value: unknown): PlanState | undefined {
   if (
@@ -85,6 +139,35 @@ export function restorePlan(value: unknown): PlanState | undefined {
   if ('activityIds' in value) {
     plan.activityIds = resolveActivities(value.activityIds).map((row) => row.id)
   }
+  const present = new Set([...plan.ids, ...(plan.activityIds ?? [])])
+  if ('priorityIds' in value && Array.isArray(value.priorityIds)) {
+    plan.priorityIds = [
+      ...new Set(
+        value.priorityIds.filter(
+          (id): id is string =>
+            typeof id === 'string' &&
+            present.has(id) &&
+            placementsById.get(id)?.slotType !== 'record',
+        ),
+      ),
+    ]
+  }
+  if (
+    'goal' in value &&
+    value.goal &&
+    typeof value.goal === 'object' &&
+    'name' in value.goal &&
+    'years' in value.goal
+  ) {
+    const { name, years } = value.goal
+    if (
+      typeof name === 'string' &&
+      goalNames.includes(name) &&
+      (years === 1 || years === 3 || years === 5)
+    )
+      plan.goal = { name, years }
+  }
+  if ('receipts' in value) plan.receipts = restoreReceipts(value.receipts, present)
   return plan
 }
 
@@ -123,7 +206,10 @@ export function credits(items: Placement[]) {
 }
 
 // 한 과목은 한 학기에만 둔다. 학기를 바꾸면 기존 배치를 교체한다.
-export function replaceCourse(ids: string[], courseId: string, next?: Placement) {
+export function replaceCourse(ids: string[], courseId: string, next: Placement | null | undefined) {
+  // 조회 실패(undefined)는 무시하고 명시적인 삭제(null)만 허용한다.
+  if (next === undefined || (next && (next.courseId !== courseId || !placementsById.has(next.id))))
+    return ids
   const keep = placements
     .filter((row) => ids.includes(row.id) && row.courseId !== courseId)
     .map((row) => row.id)

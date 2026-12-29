@@ -1,0 +1,48 @@
+import { buildSemesters } from '../data/plan'
+import { isUpcoming } from '../data/planEdits'
+import { getCourse, placements, type Placement } from '../data/roadmate'
+import { activities, type ActivityPlacement } from '../data/seniors'
+import type { Plan } from '../usePlan'
+
+function toItem(row: Placement | ActivityPlacement) {
+  if ('courseId' in row) {
+    const course = getCourse(row.courseId)
+    return { id: row.id, term: row.term, name: course.name, category: course.category, course }
+  }
+  return { id: row.id, term: row.term, name: row.name, category: row.category, course: undefined }
+}
+
+export type RoadmapItem = ReturnType<typeof toItem>
+
+// 교과·비교과는 표시할 때만 합친다. 학점 계산에는 교과목 배치만 전달한다.
+export function roadmapTerms(plan: Plan) {
+  const priority = new Set(plan.state.priorityIds)
+  return buildSemesters(plan.selected, plan.tracks, plan.studentTerm).map((semester) => {
+    const extras = plan.activities.filter((item) => item.term === semester.term)
+    const rows = [...semester.items, ...extras]
+      .map(toItem)
+      .sort((a, b) => Number(priority.has(b.id)) - Number(priority.has(a.id)))
+    return { ...semester, rows }
+  })
+}
+
+export function availableItems(plan: Plan) {
+  const courseIds = new Set(plan.selected.map((row) => row.courseId))
+  const activityIds = new Set(plan.activities.map((row) => row.activityId))
+  const courses = placements.filter(
+    (row) =>
+      row.slotType === 'plan' && isUpcoming(plan.state, row.term) && !courseIds.has(row.courseId),
+  )
+  // 여러 선배가 공유하는 활동은 기존 배치 중 하나만 제시한다.
+  const extras = activities.filter((row) => {
+    if (!isUpcoming(plan.state, row.term) || activityIds.has(row.activityId)) return false
+    activityIds.add(row.activityId)
+    return true
+  })
+  const featured = [
+    courses.find((row) => row.courseId === 'RM013'),
+    extras.find((row) => row.activityId === 'data-lecture'),
+  ].filter((row) => row !== undefined)
+  const rest = [...courses, ...extras].filter((row) => !featured.includes(row))
+  return { featured: featured.map(toItem), rest: rest.map(toItem) }
+}

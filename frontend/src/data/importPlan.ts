@@ -1,4 +1,5 @@
-import type { PlanState } from './plan'
+import { credits, type PlanState } from './plan'
+import { rememberImport } from './planEdits'
 import { getCourse, placements, terms } from './roadmate'
 import { getSeniorTerms, resolveActivities } from './seniors'
 
@@ -10,9 +11,12 @@ export type ImportOption = {
   credits: number
   status: 'available' | 'added' | 'past' | 'unavailable'
   sourceId: string
+  existingTerm?: string
+  completed?: boolean
 }
 
 export type ImportResult = {
+  added: string[]
   firstTerm: string
   courseCount: number
   activityCount: number
@@ -21,11 +25,11 @@ export type ImportResult = {
 
 // 화면과 확정 시점에 동일한 기준을 사용한다. 학기별 배치와 과목·활동 자체의 ID를 구분한다.
 export function importOptions(plan: PlanState, seniorId: string) {
-  const existingCourses = new Set(
-    placements.filter((row) => plan.ids.includes(row.id)).map((row) => row.courseId),
+  const existingCourses = new Map(
+    placements.filter((row) => plan.ids.includes(row.id)).map((row) => [row.courseId, row]),
   )
-  const existingActivities = new Set(
-    resolveActivities(plan.activityIds).map((row) => row.activityId),
+  const existingActivities = new Map(
+    resolveActivities(plan.activityIds).map((row) => [row.activityId, row.term]),
   )
   const current = terms.indexOf(plan.studentTerm)
   return getSeniorTerms(seniorId).map(({ term, courses, activities, unavailable }, index) => {
@@ -33,10 +37,13 @@ export function importOptions(plan: PlanState, seniorId: string) {
     const items: ImportOption[] = []
     for (const row of courses) {
       const course = getCourse(row.courseId)
+      const existing = existingCourses.get(row.courseId)
       items.push({
         id: row.id,
         sourceId: row.courseId,
         kind: 'course',
+        existingTerm: existing?.term,
+        completed: existing?.slotType === 'record',
         name: course.name,
         category: course.credits + '학점',
         credits: course.credits,
@@ -53,6 +60,7 @@ export function importOptions(plan: PlanState, seniorId: string) {
         id: row.id,
         sourceId: row.activityId,
         kind: 'activity',
+        existingTerm: existingActivities.get(row.activityId),
         name: row.name,
         category: row.category,
         credits: 0,
@@ -79,6 +87,7 @@ export function applyImport(
   plan: PlanState,
   seniorId: string,
   ids: string[],
+  key?: string,
 ): { plan: PlanState; result?: ImportResult } {
   const requested = new Set(ids)
   const courses = new Map<string, string>()
@@ -100,13 +109,41 @@ export function applyImport(
     }
   }
   if (!firstTerm) return { plan }
-  return {
-    plan: {
-      ...plan,
-      ids: [...plan.ids, ...courses.values()],
-      activityIds: [...(plan.activityIds ?? []), ...activities.values()],
-      term: firstCourseTerm ?? plan.term,
-    },
-    result: { firstTerm, courseCount: courses.size, activityCount: activities.size, credits },
+  const added = [...courses.values(), ...activities.values()]
+  const updated: PlanState = {
+    ...plan,
+    ids: [...plan.ids, ...courses.values()],
+    activityIds: [...(plan.activityIds ?? []), ...activities.values()],
+    term: firstCourseTerm ?? plan.term,
   }
+  return {
+    plan: rememberImport(updated, key, added, firstCourseTerm ? plan.term : undefined),
+    result: {
+      added,
+      firstTerm,
+      courseCount: courses.size,
+      activityCount: activities.size,
+      credits,
+    },
+  }
+}
+
+// 미리보기와 확정 모두 applyImport로 검증한 결과만 비교한다.
+export function termChanges(before: PlanState, after: PlanState) {
+  function values(plan: PlanState, term: string) {
+    return {
+      credits: credits(
+        placements.filter(
+          (row) => row.term === term && row.slotType === 'plan' && plan.ids.includes(row.id),
+        ),
+      ),
+      activities: resolveActivities(plan.activityIds).filter((row) => row.term === term).length,
+    }
+  }
+  return terms
+    .map((term) => ({ term, before: values(before, term), after: values(after, term) }))
+    .filter(
+      (row) =>
+        row.before.credits !== row.after.credits || row.before.activities !== row.after.activities,
+    )
 }

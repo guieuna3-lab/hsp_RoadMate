@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChevronLeft, Info, UsersRound } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, Clock, Info, UsersRound, X } from 'lucide-react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Header } from '../components/Layout'
 import { MissingSenior } from '../components/SeniorFrame'
@@ -38,7 +38,7 @@ function Week({
   return (
     <section
       aria-label="주간 시간표"
-      className="-mx-1 mt-3.5 rounded-[19px] bg-white pt-2.5 pr-2.5 pb-4.5 pl-[38px]"
+      className="-mx-1 mt-3.5 rounded-[19px] bg-white pt-2.5 pr-2.5 pb-4.5 pl-[38px] [&_button]:min-w-11"
     >
       <div className="grid h-[30px] grid-cols-5 text-center text-sm font-bold text-sub">
         {days.map((day) => (
@@ -49,7 +49,7 @@ function Week({
         {Array.from({ length: 10 }, (_, i) => (
           <div
             key={i}
-            className="absolute w-full border-t border-line"
+            className="absolute w-full border-t border-slate-200"
             style={{ top: (i * 100) / 9 + '%' }}
           >
             <span className="absolute -top-2.5 -left-8 w-6 text-center text-[11px]/5 text-sub">
@@ -60,7 +60,7 @@ function Week({
         {days.map((day, i) => (
           <div
             key={day}
-            className="absolute inset-y-0 border-l border-line"
+            className="absolute inset-y-0 border-l border-slate-200"
             style={{ left: i * 20 + '%' }}
           />
         ))}
@@ -91,7 +91,7 @@ function Week({
             </p>
             <Link
               className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-pale text-sm font-bold text-deep"
-              to={isRecord ? '/credits' : '/seniors?term=' + term}
+              to={isRecord ? '/credits/search?term=' + term : '/seniors?term=' + term}
             >
               {isRecord ? '이수 기록 등록' : '선배 탐색으로 이동'}
             </Link>
@@ -134,20 +134,21 @@ export function Timetable({ plan }: { plan: Plan }) {
     ? placements.filter((row) => row.term === term && row.seniorIds.includes(senior.seniorId))
     : plan.selected.filter((row) => row.term === term)
   const course = detail && getCourse(detail.courseId)
-  const status =
+  const option =
     senior &&
     detail &&
     importOptions(plan.state, senior.seniorId)
       .find((semester) => semester.term === term)
-      ?.items.find((item) => item.id === detail.id)?.status
+      ?.items.find((item) => item.id === detail.id)
+  const close = () => dialog.current?.close()
 
   return (
     <>
       {senior ? (
         <>
-          <div className="flex min-h-11 items-center justify-between">
+          <div className="mt-2 flex min-h-12 items-center justify-between">
             <button
-              className="-ml-3 flex min-h-11 items-center text-[21px] font-bold"
+              className="-ml-3 flex min-h-11 items-center text-base font-bold"
               aria-label="뒤로"
               onClick={() =>
                 state?.from === 'detail' ? navigate(-1) : navigate('/timetable', { replace: true })
@@ -192,20 +193,24 @@ export function Timetable({ plan }: { plan: Plan }) {
               </Link>
             )}
           </Header>
-          <div className="flex items-center justify-between">
-            <select
-              className="min-h-11 text-lg font-bold"
+          <div className="-mt-3 flex items-center justify-between">
+            <button
+              className="flex min-h-11 items-center gap-2 text-lg font-bold"
               aria-label="학기 선택"
-              value={term}
-              onChange={(event) => plan.setTerm(event.target.value)}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setDetail(undefined)
+                dialog.current?.showModal()
+              }}
             >
-              {terms.map((value) => (
-                <option key={value} value={value}>
-                  {termLabel(value)}
-                </option>
-              ))}
-            </select>
-            <span className="pill bg-pale px-4 text-sm text-deep">
+              {termLabel(term)}
+              <ChevronDown size={18} aria-hidden />
+            </button>
+            <span
+              className={
+                'pill px-4 text-sm ' + (isRecord ? 'bg-mint text-ocean' : 'bg-pale text-deep')
+              }
+            >
               {isRecord ? '이수' : '계획'} {credits(items)}학점
             </span>
           </div>
@@ -222,7 +227,7 @@ export function Timetable({ plan }: { plan: Plan }) {
       />
       {senior ? (
         <>
-          <div className="my-2 flex items-center justify-between gap-2 text-[13px]">
+          <div className="my-2 flex flex-wrap items-center justify-between gap-x-2 text-[13px]">
             <p className="flex items-center gap-1.5 text-sub">
               <Info size={16} aria-hidden className="shrink-0" />
               {senior.isFictional && '가상 사례 · '}예시 수업 시간
@@ -248,54 +253,120 @@ export function Timetable({ plan }: { plan: Plan }) {
             <Info size={16} aria-hidden className="shrink-0" />
             수업 시간은 예시예요. 과목을 누르면 상세 정보가 열려요.
           </p>
-          <Link to="/roadmap" className="primary bg-pale text-deep active:text-white">
-            내 로드맵에서 보기
+          <Link to={'/roadmap/semesters?term=' + term} className="primary bg-pale text-deep">
+            이 학기 로드맵 보기
           </Link>
         </>
       )}
       <dialog
         ref={dialog}
-        className="m-auto w-[min(350px,92vw)] rounded-3xl p-5 text-ink backdrop:bg-ink/35"
-        aria-labelledby="course"
+        className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[95dvh] w-full max-w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-canvas px-5 pt-2.5 pb-[calc(26px+env(safe-area-inset-bottom))] text-ink backdrop:bg-ink/35 min-[540px]:bottom-[max(16px,50dvh-422px)] min-[540px]:w-[390px] min-[540px]:rounded-b-3xl compact:pb-[calc(12px+env(safe-area-inset-bottom))]"
+        aria-labelledby="sheet-title"
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return
+          const box = event.currentTarget.getBoundingClientRect()
+          if (
+            event.clientY < box.top ||
+            event.clientY > box.bottom ||
+            event.clientX < box.left ||
+            event.clientX > box.right
+          )
+            close()
+        }}
       >
-        {detail && course && (
+        <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-slate-300" />
+        <div className="mt-2 flex min-h-11 items-center justify-between">
+          {detail ? (
+            <span
+              className={
+                'pill px-6 text-sm ' +
+                (detail.slotType === 'record' ? 'bg-mint text-ocean' : 'bg-pale text-deep')
+              }
+            >
+              {termLabel(detail.term)}
+            </span>
+          ) : (
+            <h2 id="sheet-title" className="text-[21px] font-bold">
+              학기 선택
+            </h2>
+          )}
+          <button
+            className="-mr-2 grid size-11 place-items-center text-sub"
+            aria-label="닫기"
+            onClick={close}
+          >
+            <X size={20} aria-hidden />
+          </button>
+        </div>
+        {detail && course ? (
           <>
-            <span className="pill bg-pale text-deep">{termLabel(detail.term)}</span>
-            <h2 className="mt-5 text-xl font-bold" id="course">
+            <h2 className="mt-3 min-h-14 text-[21px] font-bold" id="sheet-title">
               {course.name}
             </h2>
             <p className="mt-2 text-sm text-sub">
               {course.track} · {course.category} · {course.credits}학점
             </p>
-            <div className="my-5 space-y-2 rounded-xl bg-soft p-4 text-sm font-bold">
-              {!detail.meetings.length && <p>시간 미정</p>}
-              {detail.meetings.map(({ isoWeekday, start, end }) => (
-                <p key={isoWeekday + start}>
-                  {days[isoWeekday - 1]}요일 <span className="ml-3">{start}</span> – {end}
-                </p>
-              ))}
+            <div className="mt-5 mb-4 flex gap-3 rounded-2xl bg-soft p-[18px] text-[15px] font-bold">
+              <Clock className="mt-1 shrink-0 text-sub" size={18} aria-hidden />
+              <div className="space-y-3">
+                {!detail.meetings.length && <p>시간 미정</p>}
+                {detail.meetings.map(({ isoWeekday, start, end }) => (
+                  <p key={isoWeekday + start}>
+                    {days[isoWeekday - 1]}요일 <span className="ml-2">{start}</span> – {end}
+                  </p>
+                ))}
+              </div>
             </div>
-            <p className="mb-4 text-[13px] text-sub">
-              시연용 시간이에요. 실제 시간은 수강편람에서 확인하세요.
+            <p className="mb-7 text-xs text-sub">
+              시연용 시간이에요. 실제 분반과 시간은 수강편람에서 확인하세요.
             </p>
             {senior && (
               <button
-                disabled={status !== 'available'}
+                disabled={option?.status !== 'available'}
                 className="primary mb-2"
-                onClick={() => plan.importItems(senior.seniorId, [detail.id])}
+                onClick={() => {
+                  if (option?.status !== 'available') return
+                  const receiptId = plan.importItems(senior.seniorId, [detail.id])
+                  close()
+                  navigate('/imports/' + receiptId)
+                }}
               >
-                {status === 'available'
+                {option?.status === 'available'
                   ? '내 로드맵에 담기'
-                  : status === 'added'
-                    ? '내 로드맵에 담긴 과목이에요'
-                    : '참고용 과목이에요'}
+                  : option?.completed
+                    ? '이미 이수한 과목이에요'
+                    : option?.existingTerm
+                      ? termLabel(option.existingTerm) + '에 담긴 과목이에요'
+                      : '참고용 과목이에요'}
               </button>
             )}
-            <button
-              className={senior ? 'min-h-11 w-full font-bold' : 'primary'}
-              onClick={() => dialog.current?.close()}
-            >
+            <button className={senior ? 'min-h-11 w-full font-bold' : 'primary'} onClick={close}>
               확인
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="mt-1 text-[13px] text-sub">
+              이번 학기까지는 이수 기록, 다음 학기부터는 수강 계획을 보여줘요.
+            </p>
+            <div className="my-5 grid grid-cols-2 gap-x-2.5 gap-y-3 compact:gap-y-2">
+              {terms.map((value) => (
+                <button
+                  key={value}
+                  aria-pressed={value === term}
+                  className="flex min-h-[61px] items-center justify-center gap-1 rounded-[14px] bg-soft text-[15px] font-bold text-sub aria-pressed:bg-pale aria-pressed:text-brand aria-pressed:ring-1 aria-pressed:ring-brand aria-pressed:ring-inset compact:min-h-[52px]"
+                  onClick={() => {
+                    plan.setTerm(value)
+                    close()
+                  }}
+                >
+                  {term === value && <Check size={18} aria-hidden />}
+                  {termLabel(value)}
+                </button>
+              ))}
+            </div>
+            <button className="min-h-11 w-full text-[15px] font-bold text-sub" onClick={close}>
+              취소
             </button>
           </>
         )}

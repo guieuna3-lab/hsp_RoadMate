@@ -51,7 +51,7 @@ test('자료구조를 한 번만 담고 삭제하면 수업과 학점이 원래 
   expect(result).toMatchObject({ courseCount: 1, activityCount: 0, credits: 3 })
   expect(credits(selected(plan.ids).filter((row) => row.term === '2-1'))).toBe(6)
   expect(applyImport(plan, 'S01', ids).plan).toEqual(plan)
-  expect(replaceCourse(plan.ids, 'RM003')).toEqual(initial.ids)
+  expect(replaceCourse(plan.ids, 'RM003', null)).toEqual(initial.ids)
   expect(initial).toEqual(fresh())
 })
 
