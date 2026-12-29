@@ -1,39 +1,42 @@
 import { Route } from 'lucide-react'
 import { Link } from 'react-router'
-import blueprint from '../assets/blueprint.svg'
+import campus from '../assets/campus.jpg'
 import { termLabel } from '../data/plan'
 
 export function Welcome({ studentTerm }: { studentTerm: string }) {
   return (
-    <main className="screen px-5 pt-7 pb-6">
-      <div className="flex items-center gap-1.5 text-lg/[26px] font-bold tracking-[-0.03em] text-brand">
-        <Route size={24} aria-hidden /> 로드메이트
+    <main className="flex h-full min-h-[500px] flex-col bg-paper">
+      <div className="font-display flex h-[74px] shrink-0 items-center gap-[7px] px-6 text-[23px]/[34px] font-extrabold tracking-[-0.85px] text-brand compact:h-[54px]">
+        <Route size={24} aria-hidden /> 청사진
       </div>
-      <h1 className="mt-[clamp(20px,28dvh-140px,64px)] text-[32px]/[43px] font-bold tracking-[-0.03em]">
+      <h1 className="font-display mt-9 px-6 text-[36px]/[51px] font-extrabold tracking-[-1.75px] compact:mt-3 compact:text-[30px]/[42px]">
         선배의 길을 보고,
-        <br />
-        <span className="text-brand">내 길을 그려요</span>
+        <span className="block text-[39px]/[55px] text-brand compact:text-[33px]/[46px]">
+          내 길을 그려요
+        </span>
       </h1>
-      <p className="mt-4 font-medium text-sub">
-        우리 학교 선배가 들은 수업과 활동을 보고
+      <p className="mt-4 px-[25px] text-base/[25px] font-medium tracking-[-0.45px] text-navy compact:mt-2 compact:text-sm/[21px]">
+        로드메이트에서 선배의 수업과 활동을 살펴보고
         <br />
         나만의 학기별 계획을 세워 보세요.
       </p>
-      <div className="mb-6 flex flex-1 items-center justify-center py-2">
+      <div className="relative flex-1 overflow-hidden [container-type:inline-size]">
         <img
-          src={blueprint}
+          src={campus}
           alt=""
-          width="264"
-          height="198"
-          className="h-auto w-[clamp(208px,38dvh,264px)]"
+          width="640"
+          height="312"
+          className="absolute right-0 bottom-0 h-[min(100%,91.28cqw)] w-auto max-w-none"
         />
       </div>
-      <p className="mb-3.5 text-center text-[13px]/5 font-medium text-muted">
-        가입 없이 {termLabel(studentTerm)}부터 체험해 보세요
-      </p>
-      <Link className="primary" to="/start">
-        내 로드맵 만들기
-      </Link>
+      <footer className="shrink-0 bg-canvas px-5 py-6 compact:py-3">
+        <p className="mb-3.5 text-center text-sm/5 font-medium text-sub compact:mb-2">
+          가입 없이 {termLabel(studentTerm)}부터 체험해 보세요
+        </p>
+        <Link className="primary" to="/start">
+          내 로드맵 만들기
+        </Link>
+      </footer>
     </main>
   )
 }

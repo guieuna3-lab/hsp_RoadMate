@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/hahmlet';
+@import '@fontsource/ibm-plex-sans-kr/500.css';
+@import '@fontsource/ibm-plex-sans-kr/600.css';
+@import '@fontsource/ibm-plex-sans-kr/700.css';
 
 @custom-variant compact {
   @media (max-height: 700px) {
@@ -7,35 +11,41 @@
 }
 
 @theme {
-  --font-sans: 'Noto Sans KR Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --color-ink: #182332;
-  --color-sub: #475569;
-  --color-muted: #637185;
+  --font-display: 'Hahmlet Variable', serif;
+  --font-noto: 'Noto Sans KR Variable', sans-serif;
+  --font-sans:
+    'IBM Plex Sans KR', 'Noto Sans KR Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --color-ink: #102b54;
+  --color-current-term: #ff6219;
+  --color-navy: #102e68;
+  --color-paper: #fcf5e9;
+  --color-sub: #52617a;
+  --color-muted: #52617a;
   --color-soft: #f0f3f7;
-  --color-canvas: #f3f5f9;
-  --color-line: #e6eaf0;
-  --color-brand: #1862ec;
-  --color-pale: #eaf2ff;
-  --color-deep: #164fc1;
-  --color-mint: #e1f7f1;
-  --color-ocean: #007c73;
-  --color-lavender: #f0ebff;
-  --color-purple: #7143c1;
-  --color-cream: #fff1dc;
-  --color-orange: #985309;
+  --color-canvas: #fffcf6;
+  --color-line: #dedcd3;
+  --color-brand: #103da6;
+  --color-pale: #e8f0fa;
+  --color-deep: #103da6;
+  --color-mint: #def2eb;
+  --color-ocean: #047468;
+  --color-lavender: #f5edfa;
+  --color-purple: #7340a3;
+  --color-cream: #f9efdd;
+  --color-orange: #b5390c;
   --color-rose: #fff0f2;
-  --color-red: #cc354c;
+  --color-red: #af3329;
 }
 
 @layer base {
   body {
-    @apply bg-line font-sans text-ink antialiased;
+    @apply bg-neutral-100 font-sans font-medium text-ink antialiased;
     letter-spacing: -0.015em;
     word-break: keep-all;
     overflow-wrap: anywhere;
   }
   #root {
-    @apply mx-auto overflow-auto bg-white;
+    @apply mx-auto overflow-auto bg-canvas;
     height: 100dvh;
     padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
     scrollbar-width: none;
@@ -94,7 +104,7 @@
     flex-shrink: 0;
   }
   .question-actions {
-    @apply shrink-0 bg-white px-5 pt-3 pb-6 compact:pt-2 compact:pb-3;
+    @apply shrink-0 border-t border-line bg-canvas px-5 pt-3 pb-3 compact:pt-2 compact:pb-3;
   }
   .onboarding .page-title {
     @apply tracking-[-0.03em] compact:text-[24px]/8;
@@ -117,23 +127,23 @@
     }
   }
   .page-title {
-    @apply text-[27px]/[37px] font-bold;
+    @apply font-display text-[26px]/[37px] font-bold;
   }
   .primary {
-    @apply flex min-h-[54px] w-full items-center justify-center rounded-2xl bg-brand px-4
-      font-bold text-white transition-colors enabled:hover:bg-deep active:bg-deep
+    @apply flex min-h-[54px] w-full items-center justify-center rounded-xl bg-brand px-4 font-noto
+      font-bold text-white transition-colors enabled:hover:brightness-95 active:brightness-90
       disabled:bg-soft disabled:text-muted;
   }
   .panel {
-    @apply rounded-[22px] bg-white p-4.5;
+    @apply rounded-[14px] bg-white p-4.5;
   }
   .pill {
     @apply rounded-lg px-2 py-1 text-xs/4.5 font-bold;
   }
   .choice {
-    @apply flex min-h-11 flex-1 items-center justify-center rounded-[14px] bg-soft px-1 text-sm font-medium text-sub;
+    @apply flex min-h-11 flex-1 items-center justify-center rounded-xl bg-soft px-1 text-sm font-medium text-sub;
     &[aria-pressed='true'] {
-      @apply bg-ink text-white;
+      @apply bg-brand text-white;
     }
   }
 }
