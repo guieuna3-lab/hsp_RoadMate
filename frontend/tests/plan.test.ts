@@ -68,7 +68,7 @@ test('기존 세션은 누락된 기본 과목을 재생성하지 않고 원래 
   expect(restorePlan({ ...legacy, studentTerm: '2-2' })).toEqual({ ...legacy, studentTerm: '2-2' })
 })
 
-test('재확정해도 기존 이수·추가 과목과 동일 학수번호의 다른 과목을 보존한다', () => {
+test('재확정해도 이수 기록과 추가 과목을 보존하고 삭제한 기본 과목을 다시 넣지 않는다', () => {
   const previous = {
     ...createPlan(demoTracks, studentTerm),
     term: '1-2',
@@ -78,8 +78,8 @@ test('재확정해도 기존 이수·추가 과목과 동일 학수번호의 다
   const plan = createPlan(tracks, studentTerm, previous)
   expect(plan.tracks).toEqual(tracks)
   expect(plan.term).toBe('1-2')
-  expect(plan.ids).toEqual([...new Set([...previous.ids, ...initialIds])])
-  expect(plan.ids).toContain('3-1-RM019')
+  expect(plan.ids).toEqual(previous.ids)
+  expect(plan.ids).not.toContain('3-1-RM019')
   expect(createPlan(tracks, studentTerm, plan)).toEqual(plan)
 })
 
@@ -111,7 +111,7 @@ test('선배 과목을 두 번 담아도 중복되지 않고 이수 학점에는
   expect(twice).toEqual(once)
   expect(credits(rows.filter((row) => row.term === '2-1'))).toBe(6)
   expect(credits(rows.filter((row) => row.slotType === 'record'))).toBe(0)
-  expect(replaceCourse(twice, item.courseId)).toEqual(initialIds)
+  expect(replaceCourse(twice, item.courseId, null)).toEqual(initialIds)
 })
 
 test('이수 학기를 변경하면 이전 학기의 배치를 지운다', () => {
@@ -119,5 +119,5 @@ test('이수 학기를 변경하면 이전 학기의 배치를 지운다', () =>
   const next = placements.find((row) => row.courseId === first.courseId && row.term === '1-2')!
   const changed = replaceCourse([first.id], next.courseId, next)
   expect(changed).toEqual([next.id])
-  expect(replaceCourse(changed, next.courseId)).toEqual([])
+  expect(replaceCourse(changed, next.courseId, null)).toEqual([])
 })
