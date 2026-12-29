@@ -1,7 +1,7 @@
 import { CalendarDays } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { MissingSenior, SeniorFrame, TrackNotice } from '../components/SeniorFrame'
-import { SeniorProfile, TrackBadges } from '../components/SeniorProfile'
+import { SeniorCard, TrackBadges } from '../components/SeniorProfile'
 import { termLabel } from '../data/plan'
 import { getCourse } from '../data/roadmate'
 import { getSenior, getSeniorTerms } from '../data/seniors'
@@ -25,24 +25,25 @@ export function SeniorDetail() {
           to={'/seniors/' + senior.seniorId + '/import' + search}
           state={{ from: 'detail' }}
         >
-          과목·활동 가져오기
+          내 계획과 비교하기
         </Link>
       }
     >
-      <section className="panel">
-        <SeniorProfile senior={senior} />
+      <SeniorCard senior={senior}>
         <TrackBadges tracks={senior.tracks} cohort={senior.cohort} />
-        <div className="mt-3.5 rounded-2xl bg-pale px-3.5 py-3">
-          <h3 className="text-xs/4.5 font-bold text-deep">선배의 한마디</h3>
-          <blockquote className="mt-1 text-sm/[21px] font-medium">“{senior.advice}”</blockquote>
+        <div className="mt-3.5 pb-1">
+          <h3 className="text-[13px]/5 font-bold">선배의 한마디</h3>
+          <blockquote className="mt-1 text-[15px]/[23px] font-medium text-ink">
+            “{senior.advice}”
+          </blockquote>
         </div>
-      </section>
+      </SeniorCard>
 
       <div className="my-3.5">
         <TrackNotice />
       </div>
 
-      <section className="panel">
+      <section className="mt-6">
         <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-2">
           <h2 className="text-lg/[26px] font-bold">학기별 과목과 활동</h2>
           <Link
@@ -82,7 +83,7 @@ export function SeniorDetail() {
               {unavailable.map((row) => (
                 <p key={row.id} className="flex flex-wrap items-center gap-1.5 text-muted">
                   {row.name}
-                  <span className="pill bg-cream text-orange">{row.status}</span>
+                  <span className="pill bg-rose text-red">{row.status}</span>
                 </p>
               ))}
             </div>

@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router'
 import { Header } from '../components/Layout'
-import { SeniorProfile, TrackBadges } from '../components/SeniorProfile'
+import { SeniorCard, TrackBadges } from '../components/SeniorProfile'
 import { getCourse } from '../data/roadmate'
 import { activities, profiles, sameTracks } from '../data/seniors'
 import type { Plan } from '../usePlan'
@@ -13,7 +13,7 @@ export function Seniors({ plan }: { plan: Plan }) {
   return (
     <>
       <Header title="선배 탐색">{allFictional ? '가상 사례' : null}</Header>
-      <h2 className="font-bold">내 트랙과 같은 선배 {matches.length}명</h2>
+      <h2 className="font-bold">내가 고른 두 트랙을 공부한 선배 {matches.length}명</h2>
       <TrackBadges tracks={plan.tracks} />
       {!matches.length && (
         <p className="panel mt-3.5 text-sm text-sub">같은 두 트랙의 선배 사례가 아직 없어요.</p>
@@ -23,32 +23,32 @@ export function Seniors({ plan }: { plan: Plan }) {
           (row) =>
             row.seniorId === senior.seniorId && row.activityId === senior.representativeActivityId,
         )
-        const differentOrder = senior.tracks.some((track, index) => track !== plan.tracks[index])
+
         return (
           <Link
             key={senior.seniorId}
-            className="panel mt-3.5 block active:bg-soft"
+            className="mt-3.5 block active:opacity-80"
             to={'/seniors/' + senior.seniorId + search}
             state={{ from: 'seniors' }}
           >
-            <div className="mb-2.5 border-b border-line pb-2.5">
-              <SeniorProfile senior={senior} preview />
-              {differentOrder && <TrackBadges tracks={senior.tracks} />}
-            </div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]/5 font-medium text-sub">
-              <dt>대표 과목</dt>
-              <dd>{senior.representativeCourseIds.map((id) => getCourse(id).name).join(' · ')}</dd>
-              {activity && (
-                <>
-                  <dt className="text-purple">활동</dt>
-                  <dd className="text-purple">{activity.name}</dd>
-                </>
-              )}
-            </dl>
-            <p className="mt-2.5 text-[13px]/5 font-medium text-sub">
-              {!allFictional && senior.isFictional && '가상 사례 · '}
-              {senior.summary}
-            </p>
+            <SeniorCard senior={senior} preview>
+              <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 border-t border-current/25 pt-2.5 text-sm/5 font-semibold">
+                <dt className="text-ink">2학년 대표 과목</dt>
+                <dd className="text-ink">
+                  {senior.representativeCourseIds.map((id) => getCourse(id).name).join(' · ')}
+                </dd>
+                {activity && (
+                  <>
+                    <dt className="text-purple">활동</dt>
+                    <dd className="text-purple">{activity.name}</dd>
+                  </>
+                )}
+              </dl>
+              <p className="mt-2.5 text-[13px]/5 font-semibold">
+                {!allFictional && senior.isFictional && '가상 사례 · '}
+                {senior.tracks.map((track, i) => i + 1 + '트랙 ' + track).join('　·　')}
+              </p>
+            </SeniorCard>
           </Link>
         )
       })}
