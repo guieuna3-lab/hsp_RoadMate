@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { restoreDraft, type Draft } from './data/onboarding'
+import { applyImport, type ImportResult } from './data/importPlan'
+import { resolveActivities } from './data/seniors'
 import { createPlan, defaultPlan, replaceCourse, restorePlan, type PlanState } from './data/plan'
 import { placements, studentTerm } from './data/roadmate'
 import type { Placement } from './data/roadmate'
 
 const key = 'roadmate:demo:v1'
 
-type Session = { saved?: PlanState; draft: Draft }
+type Session = { saved?: PlanState; draft: Draft; lastImport?: ImportResult & { key: string } }
 
 function readSession(): Session {
   try {
@@ -21,7 +23,7 @@ function readSession(): Session {
 }
 
 export function usePlan() {
-  const [{ saved, draft }, setSession] = useState(readSession)
+  const [{ saved, draft, lastImport }, setSession] = useState(readSession)
   // 기존 탭으로 바로 들어온 경우에도 시연 화면을 열 수 있게 한다.
   const plan = saved ?? defaultPlan
 
@@ -49,7 +51,7 @@ export function usePlan() {
     setSession((prev) => {
       const current = prev.saved ?? defaultPlan
       return {
-        ...prev,
+        draft: prev.draft,
         saved: {
           ...current,
           term: next?.term ?? current.term,
@@ -59,11 +61,34 @@ export function usePlan() {
     })
   }
 
+  function importItems(seniorId: string, ids: string[], key?: string) {
+    setSession((prev) => {
+      const { plan, result } = applyImport(prev.saved ?? defaultPlan, seniorId, ids)
+      if (!result) return prev
+      return { draft: prev.draft, saved: plan, lastImport: key ? { ...result, key } : undefined }
+    })
+  }
+
+  function removeActivity(id: string) {
+    setSession((prev) => {
+      if (!prev.saved?.activityIds?.includes(id)) return prev
+      return {
+        draft: prev.draft,
+        saved: { ...prev.saved, activityIds: prev.saved.activityIds.filter((item) => item !== id) },
+      }
+    })
+  }
+
   function setTerm(term: string) {
-    setSession((prev) => ({ ...prev, saved: { ...(prev.saved ?? defaultPlan), term } }))
+    setSession((prev) => ({ draft: prev.draft, saved: { ...(prev.saved ?? defaultPlan), term } }))
   }
 
   return {
+    state: plan,
+    activities: resolveActivities(plan.activityIds),
+    lastImport,
+    importItems,
+    removeActivity,
     draft,
     updateDraft,
     confirmTracks,
