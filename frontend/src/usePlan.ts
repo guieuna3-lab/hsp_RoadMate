@@ -76,10 +76,10 @@ export function usePlan() {
     })
   }
 
-  function importItems(seniorId: string, ids: string[]) {
+  function importItems(seniorId: string, ids: string[], timingId?: string) {
     // 같은 탭의 방문 기록에서 각 반영 결과를 식별한다. 모바일 HTTP 시연에서도 동작한다.
     const key = crypto.getRandomValues(new Uint32Array(4)).join('-')
-    update((current) => applyImport(current, seniorId, ids, key).plan)
+    update((current) => applyImport(current, seniorId, ids, key, timingId).plan)
     return key
   }
 

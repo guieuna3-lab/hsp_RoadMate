@@ -1,4 +1,4 @@
-import type { PlanState } from './plan'
+import type { PlanState, Receipt } from './plan'
 import { placements, terms } from './roadmate'
 import { activities, resolveActivities } from './seniors'
 
@@ -16,16 +16,8 @@ export function setCalendar(plan: PlanState, term: string): PlanState {
   }
 }
 
-export function rememberImport(
-  plan: PlanState,
-  key: string | undefined,
-  added: string[],
-  previousTerm?: string,
-): PlanState {
-  const next = previousTerm && plan.receipts ? setCalendar(plan, plan.term) : plan
-  if (!key) return next
-  const receipts = [...(next.receipts ?? []), { key, added, active: added, previousTerm }]
-  return { ...next, receipts }
+export function rememberImport(plan: PlanState, receipt: Receipt): PlanState {
+  return { ...plan, receipts: [...(plan.receipts ?? []), receipt] }
 }
 
 export function addItem(plan: PlanState, id: string): PlanState {
@@ -82,12 +74,22 @@ export function removeItem(plan: PlanState, id: string) {
 }
 
 export function undoImport(plan: PlanState, key: string): PlanState {
-  const receipt = plan.receipts?.find((row) => row.key === key)
-  if (!receipt || receipt.undone) return plan
+  const receipts = plan.receipts ?? []
+  const index = receipts.findIndex((row) => row.key === key)
+  const receipt = receipts[index]
+  if (!receipt || receipt.undone || !receipt.active.length) return plan
   const next = remove(plan, receipt.active)
+  // 이후 자동 전환이 있으면 다음 작업에 복귀 학기를 넘긴다. 수동 조회는 setCalendar에서 이 연결을 끊는다.
+  const later = receipt.previousTerm
+    ? receipts.findIndex((row, i) => i > index && !row.undone && !!row.previousTerm)
+    : -1
   return {
     ...next,
-    term: receipt.previousTerm ?? next.term,
-    receipts: next.receipts?.map((row) => (row.key === key ? { ...row, undone: true } : row)),
+    term: later < 0 ? (receipt.previousTerm ?? next.term) : next.term,
+    receipts: next.receipts?.map((row, i) => {
+      if (i === index) return { ...row, undone: true, previousTerm: undefined }
+      if (i === later) return { ...row, previousTerm: receipt.previousTerm }
+      return row
+    }),
   }
 }
