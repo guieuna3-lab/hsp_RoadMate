@@ -16,6 +16,9 @@ export const goalNames = [
 ]
 export type Goal = { name: string; years: 1 | 3 | 5 }
 
+type TermTotal = { credits: number; activities: number }
+export type TermChange = { term: string; before: TermTotal; after: TermTotal }
+
 // added는 당시 결과, active는 그중 아직 같은 추가 작업에 속한 배치다.
 export type Receipt = {
   key: string
@@ -23,6 +26,7 @@ export type Receipt = {
   active: string[]
   undone?: boolean
   previousTerm?: string
+  changes?: TermChange[]
 }
 
 export type PlanState = {
@@ -91,6 +95,27 @@ export function createPlan(tracks: string[], studentTerm: string, previous?: Pla
 
 export const defaultPlan = createPlan(demoTracks, demoStudentTerm)
 
+function validTotal(value: unknown): value is TermTotal {
+  if (!value || typeof value !== 'object' || !('credits' in value && 'activities' in value))
+    return false
+  return [value.credits, value.activities].every(
+    (n) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0,
+  )
+}
+
+function validChange(change: unknown): change is TermChange {
+  return (
+    !!change &&
+    typeof change === 'object' &&
+    'term' in change &&
+    isTerm(change.term) &&
+    'before' in change &&
+    validTotal(change.before) &&
+    'after' in change &&
+    validTotal(change.after)
+  )
+}
+
 function restoreReceipts(raw: unknown, present: Set<string>): Receipt[] {
   if (!Array.isArray(raw)) return []
   const result: Receipt[] = []
@@ -119,6 +144,9 @@ function restoreReceipts(raw: unknown, present: Set<string>): Receipt[] {
       active,
       ...(entry.undone === true ? { undone: true } : {}),
       ...(isTerm(entry.previousTerm) ? { previousTerm: entry.previousTerm } : {}),
+      ...(Array.isArray(entry.changes) && entry.changes.every(validChange)
+        ? { changes: entry.changes }
+        : {}),
     })
   }
   return result
@@ -186,12 +214,20 @@ export function buildSemesters(selected: Placement[], tracks: string[], studentT
     const items = selected
       .filter((row) => row.term === term)
       .sort((a, b) => trackOrder(a) - trackOrder(b))
+    // 학적 학기가 바뀌어도 수강 계획은 이수 기록으로 자동 전환하지 않는다.
+    const earned = credits(items.filter((row) => row.slotType === 'record'))
+    const planned = credits(items.filter((row) => row.slotType === 'plan'))
     return {
       term,
       tag: semesterTag(index - currentIndex),
       items,
-      credits: credits(items),
-      isRecord: index <= currentIndex,
+      credits: earned + planned,
+      earned,
+      planned,
+      isUpcoming: index > currentIndex,
+      canRecord:
+        index <= currentIndex &&
+        placements.some((row) => row.term === term && row.slotType === 'record'),
     }
   })
 }
@@ -208,7 +244,16 @@ export function credits(items: Placement[]) {
 // 한 과목은 한 학기에만 둔다. 학기를 바꾸면 기존 배치를 교체한다.
 export function replaceCourse(ids: string[], courseId: string, next: Placement | null | undefined) {
   // 조회 실패(undefined)는 무시하고 명시적인 삭제(null)만 허용한다.
-  if (next === undefined || (next && (next.courseId !== courseId || !placementsById.has(next.id))))
+  if (next === undefined) return ids
+  const target = next && placementsById.get(next.id)
+  if (
+    next &&
+    (!target ||
+      next.courseId !== courseId ||
+      target.courseId !== courseId ||
+      target.term !== next.term ||
+      target.slotType !== next.slotType)
+  )
     return ids
   const keep = placements
     .filter((row) => ids.includes(row.id) && row.courseId !== courseId)

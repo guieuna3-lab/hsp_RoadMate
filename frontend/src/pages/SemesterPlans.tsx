@@ -4,7 +4,7 @@ import { Header } from '../components/Layout'
 import { credits, termLabel } from '../data/plan'
 import { getSenior, sameTracks } from '../data/seniors'
 import type { Plan } from '../usePlan'
-import { roadmapTerms } from './roadmapItems'
+import { roadmapTerms, semesterLabels } from './roadmapItems'
 
 type RoadmapView = { from?: string; year?: string; openTerms?: string[]; preferred?: string }
 
@@ -85,107 +85,114 @@ export function SemesterPlans({ plan }: { plan: Plan }) {
       </div>
       {semesters
         .filter(({ term }) => year === '전체' || term.startsWith(year.replace('학년', '-')))
-        .map(({ term, rows, credits, tag, isRecord }) => (
-          <details
-            key={term}
-            open={openTerms.includes(term)}
-            className="group mb-2 rounded-2xl bg-white px-3.5"
-          >
-            <summary
-              className="flex min-h-[50px] flex-wrap items-center gap-x-1.5"
-              onClick={(e) => {
-                e.preventDefault()
-                updateView({
-                  openTerms: openTerms.includes(term)
-                    ? openTerms.filter((t) => t !== term)
-                    : [...openTerms, term],
-                })
-              }}
+        .map((semester) => {
+          const { term, rows, tag, canRecord, isUpcoming } = semester
+          return (
+            <details
+              key={term}
+              open={openTerms.includes(term)}
+              className="group mb-2 rounded-2xl bg-white px-3.5"
             >
-              <strong className="mr-auto">{termLabel(term)}</strong>
-              <span
-                className={'text-[13px]/5 font-medium ' + (isRecord ? 'text-ocean' : 'text-brand')}
+              <summary
+                className="flex min-h-[50px] flex-wrap items-center gap-x-1.5"
+                onClick={(e) => {
+                  e.preventDefault()
+                  updateView({
+                    openTerms: openTerms.includes(term)
+                      ? openTerms.filter((t) => t !== term)
+                      : [...openTerms, term],
+                  })
+                }}
               >
-                {credits}학점
-              </span>
-              <span
-                className={
-                  'pill ' +
-                  (tag === '이번 학기'
-                    ? 'bg-cream text-orange'
-                    : isRecord
-                      ? 'bg-mint text-ocean'
-                      : 'bg-pale text-brand')
-                }
-              >
-                {tag || '수강 예정'}
-              </span>
-              <Plus size={16} className="text-sub group-open:hidden" aria-hidden />
-              <Minus size={16} className="hidden text-sub group-open:block" aria-hidden />
-            </summary>
-            <div className="space-y-3 pb-3.5">
-              {!rows.length && (
-                <p className="text-sm text-muted">
-                  {isRecord ? '등록한 이수 과목이 없어요.' : '아직 계획한 과목이 없어요.'}
-                </p>
-              )}
-              {rows.map(({ id, course, name, category }) => (
-                <div key={id} className="flex items-center justify-between gap-2">
-                  <div>
-                    <strong
-                      className={
-                        'flex items-center gap-1 text-[15px]/[22px] ' +
-                        (!course ? 'text-purple' : '')
-                      }
-                    >
-                      {plan.state.priorityIds?.includes(id) && (
-                        <Star
-                          size={14}
-                          className="shrink-0 fill-current text-brand"
-                          aria-label="우선"
-                        />
+                <strong className="mr-auto">{termLabel(term)}</strong>
+                <span className="flex flex-col items-end text-[13px]/5 font-medium">
+                  {semesterLabels(semester).map(({ text, recorded }) => (
+                    <span key={text} className={recorded ? 'text-ocean' : 'text-brand'}>
+                      {text}
+                    </span>
+                  ))}
+                </span>
+                <span
+                  className={
+                    'pill ' +
+                    (tag === '이번 학기'
+                      ? 'bg-cream text-orange'
+                      : isUpcoming
+                        ? 'bg-pale text-brand'
+                        : 'bg-soft text-sub')
+                  }
+                >
+                  {tag || '수강 예정'}
+                </span>
+                <Plus size={16} className="text-sub group-open:hidden" aria-hidden />
+                <Minus size={16} className="hidden text-sub group-open:block" aria-hidden />
+              </summary>
+              <div className="space-y-3 pb-3.5">
+                {!rows.length && (
+                  <p className="text-sm text-muted">
+                    {isUpcoming ? '아직 계획한 과목이 없어요.' : '등록한 이수 과목이 없어요.'}
+                  </p>
+                )}
+                {rows.map(({ id, course, name, category, isRecord }) => (
+                  <div key={id} className="flex items-center justify-between gap-2">
+                    <div>
+                      <strong
+                        className={
+                          'flex items-center gap-1 text-[15px]/[22px] ' +
+                          (!course ? 'text-purple' : '')
+                        }
+                      >
+                        {plan.state.priorityIds?.includes(id) && (
+                          <Star
+                            size={14}
+                            className="shrink-0 fill-current text-brand"
+                            aria-label="우선"
+                          />
+                        )}
+                        {name}
+                      </strong>
+                      {course ? (
+                        <p className="mt-0.5 text-[13px]/5 font-medium text-sub">
+                          {course.track.replace('트랙', '')} · {category} · {course.credits}학점
+                        </p>
+                      ) : (
+                        <span className="pill bg-lavender text-purple">{category}</span>
                       )}
-                      {name}
-                    </strong>
-                    {course ? (
-                      <p className="mt-0.5 text-[13px]/5 font-medium text-sub">
-                        {course.track.replace('트랙', '')} · {category} · {course.credits}학점
-                      </p>
+                    </div>
+                    {isRecord ? (
+                      <span className="pill shrink-0 bg-mint text-ocean">이수 완료</span>
                     ) : (
-                      <span className="pill bg-lavender text-purple">{category}</span>
+                      <button
+                        aria-label={name + ' 삭제'}
+                        className="grid size-11 shrink-0 place-items-center text-sub"
+                        onClick={() => plan.removeItem(id)}
+                      >
+                        <X size={18} aria-hidden />
+                      </button>
                     )}
                   </div>
-                  {isRecord ? (
-                    <span className="pill shrink-0 bg-mint text-ocean">이수 완료</span>
-                  ) : (
-                    <button
-                      aria-label={name + ' 삭제'}
-                      className="grid size-11 shrink-0 place-items-center text-sub"
-                      onClick={() => plan.removeItem(id)}
-                    >
-                      <X size={18} aria-hidden />
-                    </button>
-                  )}
-                </div>
-              ))}
-              <Link
-                to={isRecord ? '/credits/search?term=' + term : '/seniors?term=' + term}
-                className="flex min-h-11 items-center justify-center rounded-xl bg-pale text-sm font-bold text-brand"
-              >
-                {isRecord ? '이수 과목 추가·수정' : '+ 선배 과목·활동 추가'}
-              </Link>
-              {!isRecord && (
-                <Link
-                  to={'/roadmap/manage?term=' + term}
-                  state={{ from: 'semesters' }}
-                  className="flex min-h-11 items-center justify-center rounded-xl text-sm font-bold text-brand"
-                >
-                  과목·활동 추가·편집
-                </Link>
-              )}
-            </div>
-          </details>
-        ))}
+                ))}
+                {(canRecord || isUpcoming) && (
+                  <Link
+                    to={canRecord ? '/credits/search?term=' + term : '/seniors?term=' + term}
+                    className="flex min-h-11 items-center justify-center rounded-xl bg-pale text-sm font-bold text-brand"
+                  >
+                    {canRecord ? '이수 과목 추가·수정' : '+ 선배 과목·활동 추가'}
+                  </Link>
+                )}
+                {(isUpcoming || rows.some((row) => !row.isRecord)) && (
+                  <Link
+                    to={'/roadmap/manage?term=' + term}
+                    state={{ from: 'semesters' }}
+                    className="flex min-h-11 items-center justify-center rounded-xl text-sm font-bold text-brand"
+                  >
+                    {isUpcoming ? '과목·활동 추가·편집' : '과목·활동 편집'}
+                  </Link>
+                )}
+              </div>
+            </details>
+          )
+        })}
       <Link
         to="/timetable"
         className="flex min-h-11 items-center justify-center text-sm font-bold text-brand"

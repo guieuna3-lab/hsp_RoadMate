@@ -55,7 +55,7 @@ export function PlanManager({ plan }: { plan: Plan }) {
   const [notice, setNotice] = useState('담은 항목은 학기별 계획에 표시돼요.')
   const preferred = params.get('term')
   const semesters = roadmapTerms(plan)
-    .filter((s) => !s.isRecord)
+    .map((semester) => ({ ...semester, rows: semester.rows.filter((row) => !row.isRecord) }))
     .sort((a, b) => Number(b.term === preferred) - Number(a.term === preferred))
   const { featured, rest } = availableItems(plan)
 

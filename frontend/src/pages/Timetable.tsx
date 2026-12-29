@@ -4,11 +4,12 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Header } from '../components/Layout'
 import { MissingSenior } from '../components/SeniorFrame'
 import { importOptions } from '../data/importPlan'
-import { credits, termLabel } from '../data/plan'
+import { buildSemesters, credits, termLabel } from '../data/plan'
 import { getCourse, placements, terms } from '../data/roadmate'
 import type { Placement } from '../data/roadmate'
 import { getSenior, profiles, sameTracks } from '../data/seniors'
 import type { Plan } from '../usePlan'
+import { semesterLabels } from './roadmapItems'
 
 const days = ['월', '화', '수', '목', '금']
 const colors = [
@@ -25,16 +26,15 @@ function minutesFromNine(time: string) {
 
 function Week({
   items,
-  term,
-  isRecord,
+  semester,
   onOpen,
 }: {
   items: Placement[]
-  term: string
-  isRecord: boolean
+  semester: ReturnType<typeof buildSemesters>[number]
   onOpen: (item: Placement) => void
 }) {
   const pending = items.filter((item) => !item.meetings.length)
+  const { term, canRecord, isUpcoming } = semester
   return (
     <section
       aria-label="주간 시간표"
@@ -87,13 +87,23 @@ function Week({
         {!items.length && (
           <div className="absolute inset-x-1 top-1/2 -translate-y-1/2 rounded-2xl border border-line bg-white p-4 text-center">
             <p className="font-bold">
-              {isRecord ? '등록한 이수 과목이 없어요' : '이 학기에 등록한 수업이 없어요'}
+              {canRecord ? '등록한 이수 과목이 없어요' : '이 학기에 등록한 수업이 없어요'}
             </p>
             <Link
               className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-pale text-sm font-bold text-deep"
-              to={isRecord ? '/credits/search?term=' + term : '/seniors?term=' + term}
+              to={
+                canRecord
+                  ? '/credits/search?term=' + term
+                  : isUpcoming
+                    ? '/seniors?term=' + term
+                    : '/credits'
+              }
             >
-              {isRecord ? '이수 기록 등록' : '선배 탐색으로 이동'}
+              {canRecord
+                ? '이수 기록 등록'
+                : isUpcoming
+                  ? '선배 탐색으로 이동'
+                  : '이수 관리로 이동'}
             </Link>
           </div>
         )}
@@ -129,10 +139,10 @@ export function Timetable({ plan }: { plan: Plan }) {
   const term = senior?.previewTerm ?? plan.term
   const targetTerm = params.get('term')
   const termQuery = targetTerm && terms.includes(targetTerm) ? '?term=' + targetTerm : ''
-  const isRecord = terms.indexOf(term) <= terms.indexOf(plan.studentTerm)
+  const semester = buildSemesters(plan.selected, plan.tracks, plan.studentTerm)[terms.indexOf(term)]
   const items = senior
     ? placements.filter((row) => row.term === term && row.seniorIds.includes(senior.seniorId))
-    : plan.selected.filter((row) => row.term === term)
+    : semester.items
   const course = detail && getCourse(detail.courseId)
   const option =
     senior &&
@@ -206,20 +216,24 @@ export function Timetable({ plan }: { plan: Plan }) {
               {termLabel(term)}
               <ChevronDown size={18} aria-hidden />
             </button>
-            <span
-              className={
-                'pill px-4 text-sm ' + (isRecord ? 'bg-mint text-ocean' : 'bg-pale text-deep')
-              }
-            >
-              {isRecord ? '이수' : '계획'} {credits(items)}학점
+            <span className="flex flex-col items-end gap-1">
+              {semesterLabels(semester).map(({ text, recorded }) => (
+                <span
+                  key={text}
+                  className={
+                    'pill px-4 text-sm ' + (recorded ? 'bg-mint text-ocean' : 'bg-pale text-deep')
+                  }
+                >
+                  {text}
+                </span>
+              ))}
             </span>
           </div>
         </>
       )}
       <Week
         items={items}
-        term={term}
-        isRecord={isRecord}
+        semester={semester}
         onOpen={(item) => {
           setDetail(item)
           dialog.current?.showModal()
@@ -284,6 +298,7 @@ export function Timetable({ plan }: { plan: Plan }) {
               }
             >
               {termLabel(detail.term)}
+              {!senior && (detail.slotType === 'record' ? ' · 이수 완료' : ' · 수강 계획')}
             </span>
           ) : (
             <h2 id="sheet-title" className="text-[21px] font-bold">
@@ -347,7 +362,7 @@ export function Timetable({ plan }: { plan: Plan }) {
         ) : (
           <>
             <p className="mt-1 text-[13px] text-sub">
-              이번 학기까지는 이수 기록, 다음 학기부터는 수강 계획을 보여줘요.
+              선택한 학기의 이수 기록과 수강 계획을 구분해 보여줘요.
             </p>
             <div className="my-5 grid grid-cols-2 gap-x-2.5 gap-y-3 compact:gap-y-2">
               {terms.map((value) => (
