@@ -26,6 +26,17 @@ test('관심 분야 경로로 추천을 받고 임시 로드맵을 만든다', a
   await page.getByRole('button', { name: '내게 맞는 트랙 보기' }).click()
   await expect(page).toHaveURL(/step=result/)
   await expectNoHorizontalOverflow(page)
+
+  // 문학문화콘텐츠 조합은 고를 수 없는 안내로 흐리게 표시하고 버튼·링크로 만들지 않는다.
+  const combos = page.getByRole('list', { name: '시연 준비 중인 조합' }).getByRole('listitem')
+  await expect(combos).toHaveCount(2)
+  for (const combo of await combos.all()) {
+    await expect(combo).toContainText('문학문화콘텐츠')
+    await expect(combo).toContainText(/싶다면 · 시연 준비 중$/)
+    await expect(combo).toHaveCSS('opacity', '0.6')
+    await expect(combo.locator('button, a, [role="button"]')).toHaveCount(0)
+    await expect(combo).toHaveCSS('cursor', 'auto')
+  }
   await page.getByRole('button', { name: '임시 로드맵 만들기' }).click()
   await expect(page).toHaveURL(/\/roadmap$/)
 })
