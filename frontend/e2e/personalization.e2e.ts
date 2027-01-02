@@ -57,6 +57,26 @@ test('여러 과목을 담고 개설 미확정 과목은 확인 후 시간 미�
   expect(stored.v1).toBeNull()
 })
 
+test('과목 추가의 미개설 안내는 검색어가 없거나 그 과목과 맞을 때만 보인다', async ({ page }) => {
+  await page.goto('/roadmap/courses?term=2-1')
+  const search = page.getByRole('searchbox', { name: '과목명 또는 학수번호' })
+  const notice = page.getByRole('complementary').filter({ hasText: '문헌정보학 현장실습' })
+  await expect(notice).toContainText('2026년 미개설 · 계획 추가 불가')
+
+  await search.fill('데이터 베이스')
+  await expect(page.getByRole('heading', { name: '시연 과목 3개' })).toBeVisible()
+  await expect(notice).toHaveCount(0)
+
+  // 미개설 과목은 시연 과목 목록에 없어 결과가 0개여도 안내로 알려 준다.
+  await search.fill('현장 실습')
+  await expect(page.getByRole('heading', { name: '시연 과목 0개' })).toBeVisible()
+  await expect(notice).toBeVisible()
+
+  await search.fill('')
+  await expect(notice).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+})
+
 test('계획 과목의 학기를 옮기면 개설 학기만 고를 수 있고 배치가 없으면 확인을 거친다', async ({
   page,
 }) => {

@@ -6,6 +6,7 @@ import {
   courseEligibility,
   courseRows,
   filterCourses,
+  matchingUnavailable,
   type ActivityInput,
 } from '../src/data/personalization'
 import { defaultPlan, restorePlan, type PlanState } from '../src/data/plan'
@@ -44,6 +45,16 @@ test('과목 검색은 띄어쓰기·대소문자를 무시하고 트랙·구분
   expect(ids({ query: 'v020002' })).toEqual(['RM003'])
   expect(ids({ category: '전공기초' })).toEqual(['RM001', 'RM002'])
   expect(ids({ query: '없는 과목' })).toEqual([])
+})
+
+test('미개설 안내는 검색어가 없거나 검색어가 그 과목명과 맞을 때만 보여 준다', () => {
+  const names = (query: string) => matchingUnavailable(query).map((item) => item.name)
+  expect(names('')).toEqual(['문헌정보학 현장실습'])
+  expect(names('   ')).toEqual(['문헌정보학 현장실습'])
+  expect(names('현장 실습')).toEqual(['문헌정보학 현장실습'])
+  expect(names('문헌정보')).toEqual(['문헌정보학 현장실습'])
+  expect(names('데이터베이스')).toEqual([])
+  expect(names('v020002')).toEqual([])
 })
 
 test('직접 담기는 다음 학기 이후의 개설 학기만 허용하고 실제 배치가 없으면 확인을 요구한다', () => {
