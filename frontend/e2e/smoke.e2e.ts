@@ -21,8 +21,9 @@ test('직접 선택 경로로 두 트랙을 고르고 순서를 바꿔 임시 �
 test('관심 분야 경로로 추천을 받고 임시 로드맵을 만든다', async ({ page }) => {
   await page.goto('/start')
   await page.getByRole('button', { name: /아직 고민 중이에요/ }).click()
+  // 데이터·콘텐츠는 두 문학문화콘텐츠 조합에도 두 트랙 모두 이어져 준비 중 조합이 함께 나온다.
   await page.getByRole('button', { name: /^데이터/ }).click()
-  await page.getByRole('button', { name: /^도서관/ }).click()
+  await page.getByRole('button', { name: /^콘텐츠/ }).click()
   await page.getByRole('button', { name: '내게 맞는 트랙 보기' }).click()
   await expect(page).toHaveURL(/step=result/)
   await expectNoHorizontalOverflow(page)
@@ -30,9 +31,11 @@ test('관심 분야 경로로 추천을 받고 임시 로드맵을 만든다', a
   // 문학문화콘텐츠 조합은 고를 수 없는 안내로 흐리게 표시하고 버튼·링크로 만들지 않는다.
   const combos = page.getByRole('list', { name: '시연 준비 중인 조합' }).getByRole('listitem')
   await expect(combos).toHaveCount(2)
+  await expect(combos.nth(0)).toContainText('지식정보문화(콘텐츠) + 문학문화콘텐츠(콘텐츠)')
+  await expect(combos.nth(1)).toContainText('빅데이터(데이터) + 문학문화콘텐츠(콘텐츠)')
   for (const combo of await combos.all()) {
     await expect(combo).toContainText('문학문화콘텐츠')
-    await expect(combo).toContainText(/싶다면 · 시연 준비 중$/)
+    await expect(combo).toContainText(/^.+2점 · .+ · 시연 준비 중$/)
     await expect(combo).toHaveCSS('opacity', '0.6')
     await expect(combo.locator('button, a, [role="button"]')).toHaveCount(0)
     await expect(combo).toHaveCSS('cursor', 'auto')
