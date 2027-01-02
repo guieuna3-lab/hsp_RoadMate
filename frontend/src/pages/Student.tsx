@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { Header } from '../components/Layout'
 import { TrackNotice } from '../components/SeniorFrame'
+import { TermSheet } from '../components/TermSheet'
 import { earnedCredits, trackSummary } from '../data/credits'
 import { termLabel } from '../data/plan'
 import type { Plan } from '../usePlan'
@@ -169,15 +171,49 @@ export function Credits({ plan }: Props) {
 }
 
 export function Profile({ plan }: Props) {
+  const [choosing, setChoosing] = useState(false)
   return (
     <>
       <Header title="내 정보">한성대학교</Header>
       <section className="panel mb-3">
         <h2 className="text-[21px]/[30px] font-bold">학적 정보</h2>
-        <p className="mt-3 flex justify-between text-sm text-sub">
-          현재 학년과 학기 <strong className="text-ink">{termLabel(plan.studentTerm)}</strong>
+        <div className="mt-2 flex items-center justify-between gap-2 text-sm text-sub">
+          현재 학년과 학기
+          <span className="flex items-center gap-1">
+            <strong className="text-ink">{termLabel(plan.studentTerm)}</strong>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              className="-mr-2 min-h-11 min-w-11 px-2 font-bold text-brand"
+              onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true })
+                setChoosing(true)
+              }}
+            >
+              변경
+            </button>
+          </span>
+        </div>
+        <p className="text-[13px]/5 text-sub">
+          학기를 바꿔도 세운 계획은 이수로 바뀌지 않아요. 이수 기록은 이수 관리에서 등록해요.
         </p>
       </section>
+      {choosing && (
+        <TermSheet
+          value={plan.studentTerm}
+          warning={(term) => {
+            const count = plan.recordsAfter(term).length
+            return count
+              ? `${termLabel(term)} 이후의 이수 기록 ${count}과목이 삭제돼요.`
+              : undefined
+          }}
+          onClose={() => setChoosing(false)}
+          onConfirm={(term) => {
+            plan.setStudentTerm(term)
+            setChoosing(false)
+          }}
+        />
+      )}
       <Progress plan={plan} />
       <Link
         to="/credits"

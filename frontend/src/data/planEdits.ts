@@ -7,6 +7,7 @@ import {
   activityStatuses,
   courseEligibility,
   courseInPlan,
+  courseRows,
   entry,
   isUpcoming,
   itemFromDemo,
@@ -78,6 +79,31 @@ export function addCourses(
     ids.push(id)
   }
   return success({ ...setCalendar(plan, term), items, ids })
+}
+
+// 학적 학기 이후에 놓인 이수 기록. 학기를 바꾸기 전에 삭제될 항목을 안내하는 데 쓴다.
+export function recordsAfter(plan: PlanState, term: string) {
+  const index = terms.indexOf(term)
+  return courseRows(plan).filter(
+    (row) => row.slotType === 'record' && terms.indexOf(row.term) > index,
+  )
+}
+
+// 학적 학기를 바꾸면 그 이후의 이수 기록만 지운다. 계획은 지난 학기가 돼도 이수로 바꾸지 않는다.
+// 시간표는 새 학기의 다음 학기부터 보여 준다.
+export function changeStudentTerm(plan: PlanState, term: string): EditResult {
+  if (!terms.includes(term)) return fail(plan, '등록되지 않은 학기예요.')
+  if (term === plan.studentTerm) return success(plan)
+  const removed = new Set(recordsAfter(plan, term).map((row) => row.id))
+  const items = { ...plan.items }
+  removed.forEach((id) => delete items[id])
+  const next = terms[terms.indexOf(term) + 1] ?? term
+  return success({
+    ...setCalendar(plan, next),
+    studentTerm: term,
+    ids: plan.ids.filter((id) => !removed.has(id)),
+    items,
+  })
 }
 
 // 이수 관리 전용. 같은 과목의 기존 기록은 같은 위치에서 교체하고 null이면 기록을 지운다.
