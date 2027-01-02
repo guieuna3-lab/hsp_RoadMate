@@ -4,11 +4,14 @@ import { activityRows, courseRows } from '../src/data/personalization'
 import { defaultPlan, demoTracks } from '../src/data/plan'
 import { addCourses, saveActivity } from '../src/data/planEdits'
 import {
+  clearSession,
   decodeSession,
   legacyKey,
+  moveSession,
   readSession,
   saveSession,
   sessionKey,
+  storedStatus,
   type Session,
 } from '../src/data/session'
 
@@ -18,6 +21,7 @@ function memory(initial: Record<string, string> = {}) {
     data,
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => void data.set(key, value),
+    removeItem: (key: string) => void data.delete(key),
   }
 }
 
@@ -128,4 +132,73 @@ test('저장소 쓰기에 실패하면 failed를 반환하고 예외를 던지�
   const session = { saved: defaultPlan, draft: restoreDraft(undefined) }
   expect(saveSession(full, session)).toBe('failed')
   expect(saveSession(full, session, true)).toBe('failed')
+})
+
+function savedRaw() {
+  const plan = personalPlan()
+  return JSON.stringify({ version: 2, saved: plan, draft: restoreDraft(undefined, plan.tracks) })
+}
+
+test('sessionStorage의 v2 계획은 문자열 그대로 localStorage로 한 번만 옮기고 원본을 지운다', () => {
+  const raw = savedRaw()
+  const previous = memory({ [sessionKey]: raw, [legacyKey]: legacy, other: '유지' })
+  const next = memory({ other: '다른 값' })
+  expect(moveSession(previous, next)).toBe(true)
+  expect(next.data.get(sessionKey)).toBe(raw)
+  expect(next.data.has(legacyKey)).toBe(false)
+  expect([...previous.data.keys()]).toEqual(['other'])
+  expect(next.data.get('other')).toBe('다른 값')
+  expect(readSession(next).saved?.ids).toEqual(JSON.parse(raw).saved.ids)
+
+  // 이미 옮긴 뒤에는 다른 탭에 남은 값이 있어도 덮어쓰지 않고, 그 값도 지우지 않는다.
+  const otherTab = memory({ [sessionKey]: JSON.stringify({ version: 2, draft: {} }) })
+  expect(moveSession(otherTab, next)).toBe(false)
+  expect(next.data.get(sessionKey)).toBe(raw)
+  expect(otherTab.data.has(sessionKey)).toBe(true)
+})
+
+test('v1 값만 있으면 v1 키로 옮겨 기존 규칙대로 변환해 v2로 저장한다', () => {
+  const previous = memory({ [legacyKey]: legacy })
+  const next = memory()
+  expect(moveSession(previous, next)).toBe(true)
+  expect(previous.data.size).toBe(0)
+  const session = readSession(next)
+  expect(session.saved?.ids).toEqual(['1-1-RM001', '2-1-RM003', '2-2-RM012'])
+  expect(saveSession(next, session)).toBe('saved')
+  expect(JSON.parse(next.data.get(sessionKey)!)).toMatchObject({ version: 2 })
+  expect(moveSession(memory(), memory())).toBe(false)
+})
+
+test('손상된 값도 그대로 옮겨 읽을 수 없는 값으로 보존하고 옮기다 실패하면 원본을 지우지 않는다', () => {
+  const previous = memory({ [sessionKey]: '{깨진 값' })
+  const next = memory()
+  expect(moveSession(previous, next)).toBe(true)
+  expect(storedStatus(next)).toBe('unreadable')
+  expect(readSession(next)).toEqual({ draft: restoreDraft(undefined) })
+  expect(saveSession(next, readSession(next))).toBe('unreadable')
+  expect(next.data.get(sessionKey)).toBe('{깨진 값')
+
+  const raw = savedRaw()
+  const kept = memory({ [sessionKey]: raw })
+  const full = {
+    ...memory(),
+    setItem: () => {
+      throw new Error('QuotaExceededError')
+    },
+  }
+  expect(() => moveSession(kept, full)).toThrow('QuotaExceededError')
+  expect(kept.data.get(sessionKey)).toBe(raw)
+  // 쓰기가 조용히 무시되는 저장소에서도 원본을 남긴다.
+  const ignored = { ...memory(), setItem: () => undefined }
+  expect(moveSession(kept, ignored)).toBe(false)
+  expect(kept.data.get(sessionKey)).toBe(raw)
+})
+
+test('처음부터 다시 시작은 시연 계획 키만 지우고 같은 사이트의 다른 값은 남긴다', () => {
+  const storage = memory({ [sessionKey]: savedRaw(), [legacyKey]: legacy, other: '유지' })
+  clearSession(storage)
+  expect([...storage.data.entries()]).toEqual([['other', '유지']])
+  expect(readSession(storage)).toEqual({ draft: restoreDraft(undefined) })
+  expect(storedStatus(storage)).toBe('saved')
+  expect(storedStatus(memory({ [sessionKey]: savedRaw() }))).toBe('saved')
 })

@@ -36,6 +36,16 @@ export function readView(key: string) {
   return views.get(key)
 }
 
+// 처음부터 다시 시작하면 이전 비교에서 고른 수강 시점과 스크롤 위치도 남기지 않는다.
+export function clearViews() {
+  views.clear()
+  try {
+    sessionStorage.removeItem(storageKey)
+  } catch {
+    // 저장이 차단된 탭에서는 메모리만 비운다.
+  }
+}
+
 export function saveView(key: string, changes: ViewState) {
   const previous = views.get(key)
   views.delete(key)

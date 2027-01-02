@@ -4,28 +4,50 @@ import { applyImport } from './data/importPlan'
 import * as edits from './data/planEdits'
 import { createPlan, defaultPlan, type Goal, type PlanState } from './data/plan'
 import { activityRows, courseRows, type ActivityInput } from './data/personalization'
-import { readSession, saveSession, type SaveResult, type Session } from './data/session'
+import {
+  clearSession,
+  moveSession,
+  readSession,
+  saveSession,
+  sessionKey,
+  storedStatus,
+  type SaveResult,
+  type Session,
+} from './data/session'
+import { clearViews } from './viewHistory'
 
-// blocked: 브라우저가 sessionStorage 접근을 막아 이 탭의 메모리에서만 동작한다.
+// 계획·이수 기록·목표는 탭을 닫아도 남도록 localStorage에 둔다. 스크롤 위치는 viewHistory가 탭별로 둔다.
+// blocked: 브라우저가 localStorage 접근을 막아 이 탭의 메모리에서만 동작한다.
 export type StorageStatus = SaveResult | 'blocked'
 
 function persist(session: Session, replaceUnreadable = false): StorageStatus {
   try {
-    return saveSession(sessionStorage, session, replaceUnreadable)
+    return saveSession(localStorage, session, replaceUnreadable)
   } catch {
     return 'blocked'
   }
 }
 
-// 이전 버전 세션은 첫 화면을 그리기 전에 v2로 옮겨 저장한다. 같은 값은 다시 쓰지 않는다.
+// sessionStorage에 남은 이전 계획을 한 번 옮기고, 이전 버전 세션은 첫 화면을 그리기 전에 v2로 저장한다.
+// 같은 값은 다시 쓰지 않는다.
 function initialState(): { session: Session; storage: StorageStatus } {
   let session: Session
   try {
-    session = readSession(sessionStorage)
+    const stored = localStorage
+    try {
+      moveSession(sessionStorage, stored)
+    } catch {
+      // 이전 탭의 값을 옮기지 못해도 새 저장소로 계속한다.
+    }
+    session = readSession(stored)
   } catch {
-    return { session: { draft: restoreDraft(undefined) }, storage: 'blocked' }
+    return { session: freshSession(), storage: 'blocked' }
   }
   return { session, storage: persist(session) }
+}
+
+function freshSession(): Session {
+  return { draft: restoreDraft(undefined) }
 }
 
 type Notice = { message: string; removed?: edits.RemovedItem; expires: number }
@@ -48,6 +70,41 @@ export function usePlan() {
     return () => window.clearTimeout(timeout)
   }, [notice])
 
+  // 다른 탭에서 계획을 바꾸거나 지우면 같은 값으로 맞춰, 이 탭의 오래된 계획으로 덮어쓰지 않는다.
+  // 받은 값을 다시 저장하지 않아 탭끼리 번갈아 쓰지 않는다.
+  useEffect(() => {
+    function reload() {
+      try {
+        const next = readSession(localStorage)
+        latest.current = next
+        setSession(next)
+        setStorage(storedStatus(localStorage))
+        setNotice(undefined)
+      } catch {
+        // 저장소를 읽을 수 없으면 이 탭의 계획을 그대로 둔다.
+      }
+    }
+    function sync(event: StorageEvent) {
+      if (event.key !== null && event.key !== sessionKey) return
+      try {
+        if (event.storageArea !== localStorage) return
+      } catch {
+        return
+      }
+      reload()
+    }
+    // 뒤로 가기 캐시에서 되살아난 화면은 그사이 바뀐 저장값을 다시 읽는다.
+    function resume(event: PageTransitionEvent) {
+      if (event.persisted) reload()
+    }
+    window.addEventListener('storage', sync)
+    window.addEventListener('pageshow', resume)
+    return () => {
+      window.removeEventListener('storage', sync)
+      window.removeEventListener('pageshow', resume)
+    }
+  }, [])
+
   // 빠른 연속 입력도 직전 확정 결과에서 재검증하고 성공한 경우에만 화면을 전환한다.
   // 모든 변경이 이 함수를 거치므로 바뀔 때마다 저장하고 결과를 화면에 알린다.
   function commit(next: Session) {
@@ -57,6 +114,19 @@ export function usePlan() {
   }
   function replaceUnreadableStorage() {
     setStorage(persist(latest.current, true))
+  }
+  // 시연 데이터(계획·이수 기록·목표·입력 중인 온보딩 값과 화면 위치)만 지우고 첫 방문 상태로 돌아간다.
+  function resetDemo() {
+    for (const area of ['localStorage', 'sessionStorage'] as const) {
+      try {
+        clearSession(window[area])
+      } catch {
+        // 막힌 저장소에는 지울 값이 없다.
+      }
+    }
+    clearViews()
+    setNotice(undefined)
+    commit(freshSession())
   }
   function updateDraft(changes: Partial<Draft>) {
     const prev = latest.current
@@ -130,6 +200,7 @@ export function usePlan() {
     undoDelete,
     storage,
     replaceUnreadableStorage,
+    resetDemo,
     togglePriority: (id: string) => update((current) => edits.togglePriority(current, id)),
     saveGoal: (goal: Goal) => update((current) => ({ ...current, goal })),
     setTerm: (term: string) => update((current) => edits.setCalendar(current, term)),

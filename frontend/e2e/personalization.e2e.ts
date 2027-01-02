@@ -46,12 +46,12 @@ test('여러 과목을 담고 개설 미확정 과목은 확인 후 시간 미�
   await expect(page.getByRole('button', { name: '자료구조 상세 보기' })).toBeVisible()
   await expect(page.getByRole('button', { name: '정보미디어와 리터러시 상세 보기' })).toBeVisible()
 
-  // 새로고침해도 v2 세션에서 복원되고 시간표에는 시간 미정으로 표시된다.
+  // 새로고침해도 v2 저장값에서 복원되고 시간표에는 시간 미정으로 표시된다.
   await page.goto('/timetable')
   await expect(page.getByText('개설 미확정 · 시간 미정').first()).toBeVisible()
   const stored = await page.evaluate(() => ({
-    v2: sessionStorage.getItem('roadmate:demo:v2'),
-    v1: sessionStorage.getItem('roadmate:demo:v1'),
+    v2: localStorage.getItem('roadmate:demo:v2'),
+    v1: localStorage.getItem('roadmate:demo:v1'),
   }))
   expect(JSON.parse(stored.v2 ?? '{}').version).toBe(2)
   expect(stored.v1).toBeNull()
@@ -146,10 +146,12 @@ test('v1 세션은 순서와 출처를 보존해 열고 v2에 다시 저장한�
   const item = page.getByRole('button', { name: '자료구조 상세 보기' })
   await expect(item).toBeVisible()
   const saved = await page.evaluate(() =>
-    JSON.parse(sessionStorage.getItem('roadmate:demo:v2') ?? 'null'),
+    JSON.parse(localStorage.getItem('roadmate:demo:v2') ?? 'null'),
   )
   expect(saved.version).toBe(2)
   expect(saved.saved.ids).toEqual(['1-1-RM001', '2-1-RM003', '2-2-RM012'])
+  // sessionStorage의 v1 값은 localStorage로 옮긴 뒤 지운다.
+  expect(await page.evaluate(() => sessionStorage.getItem('roadmate:demo:v1'))).toBeNull()
   await item.click()
   await expect(page.getByText('출처 · 이전 계획 · 출처 미확인')).toBeVisible()
 
