@@ -4,6 +4,7 @@ import { Header } from '../components/Layout'
 import { credits, termLabel } from '../data/plan'
 import { getSenior, sameTracks } from '../data/seniors'
 import type { Plan } from '../usePlan'
+import { AddButton, ItemButton } from './ItemSheets'
 import { roadmapTerms, semesterLabels } from './roadmapItems'
 
 type RoadmapView = { from?: string; year?: string; openTerms?: string[]; preferred?: string }
@@ -133,60 +134,77 @@ export function SemesterPlans({ plan }: { plan: Plan }) {
                     {isUpcoming ? '아직 계획한 과목이 없어요.' : '등록한 이수 과목이 없어요.'}
                   </p>
                 )}
-                {rows.map(({ id, course, name, category, isRecord }) => (
-                  <div key={id} className="flex items-center justify-between gap-2">
-                    <div>
-                      <strong
-                        className={
-                          'flex items-center gap-1 text-[15px]/[22px] ' +
-                          (!course ? 'text-purple' : '')
-                        }
+                {rows.map((item) => {
+                  const { id, course, name, category, isRecord } = item
+                  return (
+                    <div key={id} className="flex items-center justify-between gap-2">
+                      <ItemButton
+                        plan={plan}
+                        item={item}
+                        className="flex flex-1 items-center justify-between gap-2"
                       >
-                        {plan.state.priorityIds?.includes(id) && (
-                          <Star
-                            size={14}
-                            className="shrink-0 fill-current text-brand"
-                            aria-label="우선"
-                          />
+                        <span className="min-w-0">
+                          <strong
+                            className={
+                              'flex items-center gap-1 text-[15px]/[22px] ' +
+                              (!course ? 'text-purple' : '')
+                            }
+                          >
+                            {plan.state.priorityIds?.includes(id) && (
+                              <Star
+                                size={14}
+                                className="shrink-0 fill-current text-brand"
+                                aria-label="우선"
+                              />
+                            )}
+                            {name}
+                          </strong>
+                          {course ? (
+                            <span className="mt-0.5 block text-[13px]/5 font-medium text-sub">
+                              {course.track.replace('트랙', '')} · {category} · {course.credits}학점
+                            </span>
+                          ) : (
+                            <span className="pill bg-lavender text-purple">
+                              {category}
+                              {item.status && ' · ' + item.status}
+                            </span>
+                          )}
+                        </span>
+                        {isRecord ? (
+                          <span className="pill shrink-0 bg-mint text-ocean">이수 완료</span>
+                        ) : (
+                          <ChevronRight size={16} className="shrink-0 text-sub" aria-hidden />
                         )}
-                        {name}
-                      </strong>
-                      {course ? (
-                        <p className="mt-0.5 text-[13px]/5 font-medium text-sub">
-                          {course.track.replace('트랙', '')} · {category} · {course.credits}학점
-                        </p>
-                      ) : (
-                        <span className="pill bg-lavender text-purple">{category}</span>
+                      </ItemButton>
+                      {!isRecord && (
+                        <button
+                          aria-label={name + ' 삭제'}
+                          className="grid size-11 shrink-0 place-items-center text-sub"
+                          onClick={() => plan.removeItem(id)}
+                        >
+                          <X size={18} aria-hidden />
+                        </button>
                       )}
                     </div>
-                    {isRecord ? (
-                      <span className="pill shrink-0 bg-mint text-ocean">이수 완료</span>
-                    ) : (
-                      <button
-                        aria-label={name + ' 삭제'}
-                        className="grid size-11 shrink-0 place-items-center text-sub"
-                        onClick={() => plan.removeItem(id)}
-                      >
-                        <X size={18} aria-hidden />
-                      </button>
-                    )}
-                  </div>
-                ))}
-                {(canRecord || isUpcoming) && (
+                  )
+                })}
+                <AddButton term={term} plan={plan} />
+                {canRecord && (
                   <Link
-                    to={canRecord ? '/credits/search?term=' + term : '/seniors?term=' + term}
-                    className="flex min-h-11 items-center justify-center rounded-xl bg-pale text-sm font-bold text-brand"
+                    to={'/credits/search?term=' + term}
+                    state={{ from: 'roadmap' }}
+                    className="flex min-h-11 items-center justify-center rounded-xl bg-mint text-sm font-bold text-ocean"
                   >
-                    {canRecord ? '이수 과목 추가·수정' : '+ 선배 과목·활동 추가'}
+                    이수 과목 추가·수정
                   </Link>
                 )}
                 {(isUpcoming || rows.some((row) => !row.isRecord)) && (
                   <Link
                     to={'/roadmap/manage?term=' + term}
-                    state={{ from: 'semesters' }}
+                    state={{ from: 'roadmap' }}
                     className="flex min-h-11 items-center justify-center rounded-xl text-sm font-bold text-brand"
                   >
-                    {isUpcoming ? '과목·활동 추가·편집' : '과목·활동 편집'}
+                    계획 항목 관리
                   </Link>
                 )}
               </div>

@@ -3,6 +3,7 @@ import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { goalNames, termLabel, type Goal } from '../data/plan'
 import type { Plan } from '../usePlan'
+import { AddButton, ItemButton } from './ItemSheets'
 import { availableItems, roadmapTerms, type RoadmapItem } from './roadmapItems'
 
 function EditorFrame({
@@ -35,15 +36,17 @@ function EditorFrame({
 function ItemInfo({ item }: { item: RoadmapItem }) {
   return (
     <>
-      <h3 className="text-[15px]/[22px] font-bold">{item.name}</h3>
-      <p
+      <strong className="block text-[15px]/[22px] font-bold">{item.name}</strong>
+      <span
         className={
-          'mt-[3px] text-xs/[18px] font-bold ' + (item.course ? 'text-sub' : 'text-purple')
+          'mt-[3px] block text-xs/[18px] font-bold ' + (item.course ? 'text-sub' : 'text-purple')
         }
       >
         {termLabel(item.term)} ·{' '}
-        {item.course ? '교과목 · ' + item.course.credits + '학점' : '비교과 · 학점 제외'}
-      </p>
+        {item.course
+          ? '교과목 · ' + item.course.credits + '학점'
+          : '비교과 · ' + (item.status ? item.status + ' · ' : '') + '학점 제외'}
+      </span>
     </>
   )
 }
@@ -58,6 +61,10 @@ export function PlanManager({ plan }: { plan: Plan }) {
     .map((semester) => ({ ...semester, rows: semester.rows.filter((row) => !row.isRecord) }))
     .sort((a, b) => Number(b.term === preferred) - Number(a.term === preferred))
   const { featured, rest } = availableItems(plan)
+  const preferredTerm =
+    semesters.find((semester) => semester.term === preferred)?.term ??
+    semesters.find((semester) => semester.isUpcoming)?.term ??
+    plan.studentTerm
 
   function close() {
     if (state?.from) navigate(-1)
@@ -99,12 +106,22 @@ export function PlanManager({ plan }: { plan: Plan }) {
       <p className="text-sm/[21px] font-medium text-sub">
         과목과 활동을 추가하고 준비할 순서를 정해 보세요.
       </p>
+      <AddButton term={preferredTerm} plan={plan} />
       <section className="space-y-3 rounded-2xl bg-soft px-3 py-4">
         <h2 className="text-lg/[26px] font-bold">추가할 수 있는 항목</h2>
         {featured.map(option)}
         {rest.length > 0 && (
-          <details>
-            <summary className="flex min-h-11 items-center justify-between text-sm font-bold text-brand">
+          <details open={Boolean(state?.showOptions)}>
+            <summary
+              className="flex min-h-11 items-center justify-between text-sm font-bold text-brand"
+              onClick={(event) => {
+                event.preventDefault()
+                navigate(
+                  { search: params.toString() },
+                  { replace: true, state: { ...state, showOptions: !state?.showOptions } },
+                )
+              }}
+            >
               다른 과목·활동 보기 <ChevronRight size={17} aria-hidden />
             </summary>
             {semesters.map(({ term }) => {
@@ -136,7 +153,16 @@ export function PlanManager({ plan }: { plan: Plan }) {
             const priority = plan.state.priorityIds?.includes(item.id) ?? false
             return (
               <article key={item.id} className="mt-3 rounded-2xl bg-white p-3">
-                <ItemInfo item={item} />
+                <ItemButton
+                  plan={plan}
+                  item={item}
+                  className="flex w-full items-center justify-between gap-2"
+                >
+                  <span className="min-w-0">
+                    <ItemInfo item={item} />
+                  </span>
+                  <ChevronRight size={16} aria-hidden className="shrink-0 text-sub" />
+                </ItemButton>
                 <p className={'my-2 text-sm font-medium ' + (priority ? 'text-brand' : 'text-sub')}>
                   {priority
                     ? '우선으로 준비할 항목'

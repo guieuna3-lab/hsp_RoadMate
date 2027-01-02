@@ -8,6 +8,7 @@ import {
 } from './roadmate'
 import type { Placement } from './roadmate'
 import { resolveActivities } from './seniors'
+import { itemFromDemo, restoreEntries, type PersonalItem } from './personalization'
 
 export const goalNames = [
   '공공기관 정보 관리 직무 탐색',
@@ -33,6 +34,7 @@ export type PlanState = {
   tracks: string[]
   ids: string[]
   activityIds?: string[]
+  items?: Record<string, PersonalItem>
   priorityIds?: string[]
   goal?: Goal
   receipts?: Receipt[]
@@ -87,6 +89,7 @@ export function createPlan(tracks: string[], studentTerm: string, previous?: Pla
   return {
     tracks: [...tracks],
     ids: uniquePlacementIds(defaults),
+    items: Object.fromEntries(defaults.map((id) => [id, itemFromDemo(id, 'initial')!])),
     activityIds: [],
     term: firstTerm,
     studentTerm,
@@ -163,10 +166,14 @@ export function restorePlan(value: unknown): PlanState | undefined {
   // v1에는 시간표에서 보고 있던 학기만 저장했다.
   const studentTerm = 'studentTerm' in value ? value.studentTerm : demoStudentTerm
   if (!isTrackPair(tracks) || !Array.isArray(ids) || !isTerm(term) || !isTerm(studentTerm)) return
-  const plan: PlanState = { tracks: [...tracks], ids: uniquePlacementIds(ids), term, studentTerm }
-  if ('activityIds' in value) {
-    plan.activityIds = resolveActivities(value.activityIds).map((row) => row.id)
-  }
+  const entries = restoreEntries(
+    'items' in value ? value.items : undefined,
+    ids,
+    'activityIds' in value ? value.activityIds : undefined,
+  )
+  const plan: PlanState = { tracks: [...tracks], ids: entries.ids, term, studentTerm }
+  if ('activityIds' in value) plan.activityIds = entries.activityIds
+  if ('items' in value) plan.items = entries.items
   const present = new Set([...plan.ids, ...(plan.activityIds ?? [])])
   if ('priorityIds' in value && Array.isArray(value.priorityIds)) {
     plan.priorityIds = [
@@ -205,10 +212,14 @@ function semesterTag(offset: number) {
   return offset === 1 ? '다음 학기' : ''
 }
 
-export function buildSemesters(selected: Placement[], tracks: string[], studentTerm: string) {
+export function buildSemesters<T extends Pick<Placement, 'id' | 'term' | 'slotType' | 'courseId'>>(
+  selected: T[],
+  tracks: string[],
+  studentTerm: string,
+) {
   const currentIndex = terms.indexOf(studentTerm)
   const trackNames = tracks.map((name) => name + '트랙')
-  const trackOrder = (row: Placement) => trackNames.indexOf(getCourse(row.courseId).track)
+  const trackOrder = (row: T) => trackNames.indexOf(getCourse(row.courseId).track)
 
   return terms.map((term, index) => {
     const items = selected
@@ -237,7 +248,7 @@ export function termLabel(term: string) {
   return `${year}학년 ${semester}학기`
 }
 
-export function credits(items: Placement[]) {
+export function credits(items: Pick<Placement, 'courseId'>[]) {
   return items.reduce((sum, item) => sum + getCourse(item.courseId).credits, 0)
 }
 
