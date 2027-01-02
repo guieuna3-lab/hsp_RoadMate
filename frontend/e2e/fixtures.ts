@@ -79,7 +79,8 @@ export async function expectTouchTargets(page: Page) {
   expect(small, '44px 미만 터치 영역').toEqual([])
 }
 
-// 이전 버전 세션을 첫 방문 전에 한 번만 넣는다. 새로고침 시에는 앱이 저장한 값을 유지한다.
+// 이전 버전처럼 sessionStorage에 저장된 값을 첫 방문 전에 한 번만 넣는다.
+// 앱은 이 값을 localStorage로 옮기고, 새로고침 시에는 앱이 저장한 값을 유지한다.
 export async function seedSession(page: Page, key: string, value: unknown) {
   await page.addInitScript(
     ([storageKey, raw]) => {

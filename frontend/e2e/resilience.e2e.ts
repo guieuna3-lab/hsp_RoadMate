@@ -48,12 +48,14 @@ test('저장이 차단된 브라우저에서는 메모리로 동작하고 닫은
   page,
 }) => {
   await page.addInitScript(() => {
-    Object.defineProperty(window, 'sessionStorage', {
-      configurable: true,
-      get() {
-        throw new DOMException('저장 차단', 'SecurityError')
-      },
-    })
+    for (const name of ['localStorage', 'sessionStorage']) {
+      Object.defineProperty(window, name, {
+        configurable: true,
+        get() {
+          throw new DOMException('저장 차단', 'SecurityError')
+        },
+      })
+    }
   })
   await page.goto('/roadmap/semesters?term=2-1')
   const notice = page.getByRole('alert').filter({ hasText: '브라우저가 저장을 막고 있어요.' })
@@ -80,13 +82,13 @@ test('읽을 수 없는 저장값은 보존하다가 사용자가 고르면 지�
   await page.goto('/roadmap')
   const notice = page.getByRole('alert').filter({ hasText: '이전에 저장된 계획을 읽지 못했어요.' })
   await expect(notice).toBeVisible()
-  const kept = await page.evaluate(() => sessionStorage.getItem('roadmate:demo:v2'))
+  const kept = await page.evaluate(() => localStorage.getItem('roadmate:demo:v2'))
   expect(JSON.parse(kept ?? 'null')).toEqual(newer)
 
   await notice.getByRole('button', { name: '지금 계획으로 새로 저장' }).click()
   await expect(notice).toBeHidden()
   const saved = await page.evaluate(() =>
-    JSON.parse(sessionStorage.getItem('roadmate:demo:v2') ?? 'null'),
+    JSON.parse(localStorage.getItem('roadmate:demo:v2') ?? 'null'),
   )
   expect(saved.version).toBe(2)
   await page.reload()

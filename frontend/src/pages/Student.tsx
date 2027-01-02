@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { BottomSheet } from '../components/BottomSheet'
 import { Header } from '../components/Layout'
 import { TrackNotice } from '../components/SeniorFrame'
 import { TermSheet } from '../components/TermSheet'
@@ -172,6 +173,12 @@ export function Credits({ plan }: Props) {
 
 export function Profile({ plan }: Props) {
   const [choosing, setChoosing] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const navigate = useNavigate()
+  function restart() {
+    plan.resetDemo()
+    navigate('/', { replace: true })
+  }
   return (
     <>
       <Header title="내 정보">한성대학교</Header>
@@ -232,6 +239,38 @@ export function Profile({ plan }: Props) {
       <Link to="/start" className="mt-3 block min-h-11 p-3 text-center text-sm font-bold text-deep">
         트랙 다시 선택하기
       </Link>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className="min-h-11 w-full text-sm font-medium text-red"
+        onClick={() => setResetting(true)}
+      >
+        처음부터 다시 시작
+      </button>
+      {resetting && (
+        <BottomSheet
+          title="처음부터 다시 시작할까요?"
+          onClose={() => setResetting(false)}
+          footer={
+            <>
+              <button className="primary bg-red" onClick={restart}>
+                모두 지우고 다시 시작
+              </button>
+              <button
+                className="mt-1 min-h-11 w-full text-sm font-bold text-sub"
+                onClick={() => setResetting(false)}
+              >
+                취소
+              </button>
+            </>
+          }
+        >
+          <p className="text-[15px] text-sub">
+            이 브라우저에 저장한 계획, 이수 기록, 졸업 후 목표와 선택한 트랙을 모두 지우고 첫
+            화면으로 돌아가요. 지운 내용은 되돌릴 수 없어요.
+          </p>
+        </BottomSheet>
+      )}
     </>
   )
 }

@@ -18,9 +18,9 @@ hsp_RoadMate/
 ├── .editorconfig, .gitattributes, .gitignore
 └── frontend/
     ├── README.md, .nvmrc, package.json, package-lock.json
-    ├── index.html, vite.config.ts, tsconfig.json, playwright.config.ts
+    ├── index.html, vite.config.ts, tsconfig.json, playwright.config.ts, vercel.json
     ├── eslint.config.js, .prettierrc.json, .prettierignore
-    ├── e2e/ (fixtures.ts, smoke·personalization·resilience·records·student-term·conflicts·pdf.e2e.ts)
+    ├── e2e/ (fixtures.ts, smoke·personalization·resilience·records·student-term·conflicts·pdf·storage.e2e.ts)
     ├── src/
     │   ├── main.tsx, App.tsx, usePlan.ts, viewHistory.ts, styles.css
     │   ├── assets/ (campus.jpg, roadmate.png, blueprint.svg)
@@ -76,7 +76,7 @@ hsp_RoadMate/
 | 수강 시점 `/courses/RM011` | 두 가상 사례에서 실제 배치가 있는 한 학기를 고른다. 홈에서 담기·빼기는 즉시 적용하고, 선배 비교에서는 전체 선택을 확정할 때 함께 저장한다. 기존 계획을 자동 이동하지 않는다. |
 | 시간표 `/timetable` | 내 시간표는 8학기 전환과 주간 그리드, 과목 상세와 시간 미정 안내를 제공한다. 선배 시간표는 2학년 1학기 예시로 단일 과목 담기와 전체 학기 선택 화면 연결을 지원한다. 같은 학기 수업 시간이 겹치면 `ConflictNotice`로 겹친 구간과 과목을 알리고 실제로 겹친 블록에만 빨간 테두리를 표시한다. 포개진 블록이 가려져도 안내의 과목명으로 상세를 연다. |
 | 이수 관리 `/credits` | 시연 40과목을 학기 필터와 과목명·학수번호 검색으로 찾아 지난 학기·이번 학기 중 개설 학기에 이수로 등록·변경·삭제한다. 수강 계획에 있는 과목은 계획에서 삭제한 뒤 기록하도록 안내한다. 트랙과 이수 구분별 기준·이수·계획·예상 잔여를 나눈다. 찾기·기록·상세와 대표 로드맵 문서를 연결한다. 문서에는 트랙별 이수·계획 학점, 학기별 과목·비교과, 졸업 후 목표, 실제 이수 학점을 담고 **PDF로 저장**은 브라우저 인쇄 창으로 A4 한 장을 저장한다. |
-| 내 정보 `/profile` | 학적과 트랙 순서를 확인한다. 현재 학기를 바꾸면 그 이후의 이수 기록 삭제를 미리 안내한 뒤 반영하고 온보딩 입력값도 맞춘다. 온보딩으로 돌아가 트랙을 다시 선택한다. |
+| 내 정보 `/profile` | 학적과 트랙 순서를 확인한다. 현재 학기를 바꾸면 그 이후의 이수 기록 삭제를 미리 안내한 뒤 반영하고 온보딩 입력값도 맞춘다. 온보딩으로 돌아가 트랙을 다시 선택한다. **처음부터 다시 시작**은 확인 시트를 거쳐 시연 데이터(계획·이수 기록·목표·온보딩 입력값·화면 위치)만 지우고 첫 화면으로 이동한다. |
 | 없는 주소 `*` · 화면 오류 | 없는 주소는 주소를 유지한 채 404 안내와 내 로드맵·처음 화면 이동을 제공한다. 화면을 그리다 오류가 나면 `ErrorBoundary`가 복구 화면을 보여 주고, 다른 화면으로 이동하면 다시 그린다. 저장 상태에 따라 새로고침 시 계획이 남는지 안내한다. |
 | 저장 상태 안내 | `StorageNotice`가 저장 차단, 읽을 수 없는 이전 저장값, 저장 실패를 구분해 하단 알림 영역에 표시한다. 닫은 안내는 같은 상태가 이어지는 동안 다시 띄우지 않는다. |
 
@@ -124,10 +124,10 @@ hsp_RoadMate/
 | 스타일·아이콘 | Tailwind CSS·@tailwindcss/vite 4.3.5, lucide-react 1.96.0, @fontsource-variable/noto-sans-kr 5.3.2, @fontsource-variable/hahmlet 6.0.1, @fontsource/ibm-plex-sans-kr 6.0.1 |
 | 품질·테스트 | ESLint 10.17.0, typescript-eslint 8.77.0, Prettier 3.10.3, Vitest 5.1.2, @playwright/test 1.66.1(2027-01-02 추가) |
 
-팀의 개발 기준은 `frontend/.nvmrc`의 Node.js 24다. [package.json](frontend/package.json)에서 지원 범위와 스크립트를 확인하고 [잠금 파일](frontend/package-lock.json)과 `npm.cmd ls --depth=0`으로 실제 설치 버전을 대조한다. 기존 패키지를 우선 활용하고 불필요한 라이브러리는 추가하지 않는다.
+팀의 개발 기준은 `frontend/.nvmrc`의 Node.js 24다. Vercel은 `engines.node` 범위에서 가장 높은 메이저 버전으로 빌드하므로 2027-01-02에 `package.json`의 `engines.node`를 `24.x`로 고정했다. [package.json](frontend/package.json)에서 지원 범위와 스크립트를 확인하고 [잠금 파일](frontend/package-lock.json)과 `npm.cmd ls --depth=0`으로 실제 설치 버전을 대조한다. 기존 패키지를 우선 활용하고 불필요한 라이브러리는 추가하지 않는다.
 
 - Windows PowerShell에서 저장소 루트 기준으로 `Set-Location .\frontend`를 실행한다. `node -v`, `npm.cmd -v`로 환경을 확인하고 최초 설치 시 `npm.cmd ci`, 서버 시작 시 `npm.cmd run dev`를 실행한다. [프론트엔드 실행·시연 안내](frontend/README.md)를 참고한다.
-- 작업 후 `frontend/`에서 관련 테스트와 빌드를 검증한다. `npm.cmd run check`는 Prettier 검사 → ESLint → Vitest → 빌드 순으로 실행한다. 빌드에는 `tsc --noEmit`과 `vite build`가 포함된다. 개별 명령은 `npm.cmd test`, `npm.cmd run typecheck`, `npm.cmd run build`다.
+- 작업 후 `frontend/`에서 관련 테스트와 빌드를 검증한다. `npm.cmd run check`는 Prettier 검사 → ESLint → Vitest → 빌드 순으로 실행한다. Vitest 5.1.2는 작업 폴더의 드라이브 문자가 소문자(`c:\`)이면 캐시와 관계없이 모든 테스트가 "failed to find the current suite"로 실패한다. PowerShell처럼 `C:\`로 잡히는 터미널에서 실행하고, Git Bash에서는 `cd "C:/..."`로 이동한다. 빌드에는 `tsc --noEmit`과 `vite build`가 포함된다. 개별 명령은 `npm.cmd test`, `npm.cmd run typecheck`, `npm.cmd run build`다.
 - UI 변경은 브라우저에서 320 × 568, 390 × 844, 430 × 932px로 점검한다. 과목·활동 혼합 선택, 중복 및 취소, 학기별 동기화, 새로고침과 트랙 재선택을 확인한다. 가로 넘침, 터치 영역, 하단에 가려지는 항목, 콘솔 오류도 점검한다.
 - `npm.cmd run e2e`는 Playwright로 세 크기에서 온보딩, 주요 경로, 직접 편집과 세션 변환 시나리오를 실행하고 가로 넘침과 콘솔 오류를 자동 확인한다. 개발 서버는 5180 포트로 자동 실행되며 `--bypass-lock`으로 다른 개발 서버가 떠 있어도 함께 실행된다. 설치된 Chrome을 사용하며 Chrome이 없으면 `npx playwright install chromium` 후 `E2E_BROWSER=chromium`을 지정한다. 시간이 걸리므로 `check`와 분리했고 UI 변경 PR에서는 함께 실행한다. 새 화면과 흐름을 추가하면 `e2e/`에 시나리오를 추가한다.
 - 실행한 검사, 실패 원인, 미검증 범위를 구분해 한국어로 보고한다.
@@ -153,11 +153,11 @@ hsp_RoadMate/
 - **개인 항목** — `personalization.ts`의 `items`는 개인 항목 ID를 과목(`courseId`, `term`, `placementId`)이나 활동(이름, 유형, 학기, 상태, 메모)에 연결한다. `ids`와 `activityIds`는 이 ID의 순서다. 초기 계획과 가져온 항목은 배치 ID를 그대로 쓰고 직접 추가하면 `item-` ID를 만든다. `source`는 `initial`, `direct`, `senior`, `legacy`, `record` 중 하나다. 수업 시간은 같은 과목·학기의 실제 배치에서만 읽으며 배치가 없으면 시간 미정으로 둔다. 담기와 이동은 `courseEligibility`로 같은 기준을 적용한다.
 - **편집·취소** — `planEdits.ts`에서 항목의 유효성, 우선순위와 작업별 추가분을 관리한다. 삭제 후 다시 담은 같은 배치는 이전 작업의 취소 대상에서 제외한다. 가져온 항목을 직접 이동·수정하거나 우선순위를 바꾸면 출처는 유지하고 해당 작업의 일괄 취소 대상에서 뺀다. 삭제 실행 취소는 원래 순서와 우선순위로 복원하며 같은 과목·활동이 다시 담겼으면 복원하지 않는다. `replaceCourse`는 조회 실패 시 기존 데이터를 보존하고 명시적 삭제에는 `null`을 사용한다.
 - **비교와 반영** — 요약과 전체 목록에서 선택을 공유한다. `applyImport`로 미리보기와 확정을 같은 기준으로 검증한다. `receipts[].changes`에는 변경된 학기의 계획 학점과 비교과 수만 기록한다. 이전 세션에 이 정보가 없으면 현재 합계만 표시한다. 자동으로 전환된 시간표 학기는 반영 내역에 따라 복원하며 이후 직접 고른 학기가 우선이다.
-- **조회 상태** — `viewHistory.ts`는 최근 방문 32건의 스크롤 위치와 비교 도중 고른 수강 시점을 `roadmate:views:v1`에 보관한다. 화면을 복원하는 용도이며 계획·이수 집계에 직접 사용하지 않는다.
+- **조회 상태** — `viewHistory.ts`는 최근 방문 32건의 스크롤 위치와 비교 도중 고른 수강 시점을 탭별 `sessionStorage`의 `roadmate:views:v1`에 보관한다. 화면을 복원하는 용도이며 계획·이수 집계에 직접 사용하지 않는다.
 - **이수와 계획** — 실제 이수는 `slotType === 'record'`인 교과목만 인정한다. 이수 기록은 `source: 'record'` 개인 항목이며 `recordEligibility`와 `planEdits.recordCourse`로 지난 학기·이번 학기 중 개설 학기에만 둔다. 실제 이수 배치가 있으면 그 ID와 시간을 쓰고, 없으면 `item-` ID에 '수업 시간 기록 없음'으로 표시한다. 복원 시 학적 학기 이후의 이수 기록은 버린다. 수강 계획에 있는 과목은 이수로 기록하지 않는다. 학적 학기가 바뀌어도 기존 계획을 이수로 바꾸지 않는다. 학기 변경은 `planEdits.changeStudentTerm`으로 처리하며 새 학기 이후의 이수 기록만 지우고(`recordsAfter`로 미리 안내) 시간표는 다음 학기로 옮긴다. 진행 막대는 이수부터 구분별 기준까지만 채우고, 표에는 실제 이수·계획 합계를 그대로 표시한다. 타임라인은 같은 학기에 있는 활동도 각각 표시한다.
 - **과목 식별** — `roadmate.ts`에서 과목 고유 ID인 `courseId`로 조회하고 `placement.id`로 학기별 배치를 구분한다. 학수번호가 같은 과목도 있으므로 중복 판정에는 `courseId`를 사용한다. 실제 데이터 연동 전 `verifyCode` 항목을 확인한다.
 - **임시 로드맵** — `plan.ts`의 `createPlan`은 선택한 두 트랙의 계획 배치 중 다음 학기부터 `initiallySelected`가 참인 항목을 사용한다. 새 세션의 기본 계획은 4과목 12학점이며 이수 학점은 0이다. 최초 생성 이후에는 트랙을 재확정해도 삭제된 과목을 다시 넣지 않는다. 비어 있는 계획도 보존한다. `buildSemesters`가 8학기 순서에 따라 상태, 트랙 순서별 과목, 학점을 계산한다. 관련 테스트는 `frontend/tests/plan.test.ts`에 있다.
-- **공유 상태** — `App.tsx`에서 한 번 호출하는 `usePlan()`을 통해 로드맵·시간표·이수 관리가 같은 상태를 참조한다. `data/session.ts`가 `sessionStorage`의 `roadmate:demo:v2`에 `version: 2`와 입력 중인 `draft`(트랙·키워드·필터·검색어·고른 학기 `studentTerm`), 확정한 트랙·학적 학기·표시 학기·개인 항목을 저장한다. 우선순위 `priorityIds`, 목표 `goal`, 작업별 결과 `receipts`는 선택 필드다. 이전 `roadmate:demo:v1`은 읽기 전용으로 변환하며 `items`나 `activityIds`가 없어도 순서를 유지하고 출처는 `legacy`로 둔다. v2 값이 손상됐거나 다른 버전이면 일부만 복구하지 않고, 사용자가 '지금 계획으로 새로 저장'을 고를 때만 덮어쓴다. `usePlan`은 처음 열 때와 `commit`으로 바뀔 때마다 저장하고 결과를 `storage`(`saved`, `unreadable`, `failed`, `blocked`)로 알린다. 질문 단계는 `/start`의 `step` 쿼리로 유지한다. 저장소 사용이 어려울 때는 메모리에서 동작한다.
+- **공유 상태** — `App.tsx`에서 한 번 호출하는 `usePlan()`을 통해 로드맵·시간표·이수 관리가 같은 상태를 참조한다. `data/session.ts`가 `localStorage`의 `roadmate:demo:v2`에 `version: 2`와 입력 중인 `draft`(트랙·키워드·필터·검색어·고른 학기 `studentTerm`), 확정한 트랙·학적 학기·표시 학기·개인 항목을 저장한다. 우선순위 `priorityIds`, 목표 `goal`, 작업별 결과 `receipts`는 선택 필드다. 이전 `roadmate:demo:v1`은 읽기 전용으로 변환하며 `items`나 `activityIds`가 없어도 순서를 유지하고 출처는 `legacy`로 둔다. v2 값이 손상됐거나 다른 버전이면 일부만 복구하지 않고, 사용자가 '지금 계획으로 새로 저장'을 고를 때만 덮어쓴다. `usePlan`은 처음 열 때와 `commit`으로 바뀔 때마다 저장하고 결과를 `storage`(`saved`, `unreadable`, `failed`, `blocked`)로 알린다. 2027-01-02 이전에 `sessionStorage`에 저장한 값은 `localStorage`에 같은 키가 없을 때 `moveSession`으로 문자열 그대로 한 번 옮기고 원본을 지운다. 다른 탭의 변경(`storage` 이벤트)과 뒤로 가기 캐시 복원(`pageshow`)은 저장값을 다시 읽기만 하고 다시 쓰지 않는다. 처음부터 다시 시작은 `clearSession`으로 두 저장소의 시연 키만 지운다. 질문 단계는 `/start`의 `step` 쿼리로 유지한다. 저장소 사용이 어려울 때는 메모리에서 동작한다.
 - **학점 계산** — `plan.ts`의 배치 교체와 학점 합산 로직을 재사용한다. 여러 요일에 수업이 있어도 과목당 한 번만 계산한다. 이수 합계에는 `slotType`이 `record`인 배치만 포함하고 수강 예정 과목은 제외한다.
 - **학사 기준** — 시연 기준은 트랙별 전공기초 3학점, 전공필수 15학점, 전공선택 21학점으로 총 39학점이다. `data/credits.ts`의 시연 기준을 사용한다. 각 구분의 예상 잔여는 기준에서 이수와 계획을 뺀 값으로 0 미만은 0으로 처리한다. 빅데이터트랙 선택 시 표시되는 컴퓨터프로그래밍 B0 기준은 시연 안내용이며 실제 이수 여부를 판정하지 않는다. 이후 학사 기준과 선이수 규칙은 화면 및 시연 데이터와 분리해 관리하고 화면에 수치를 추가로 하드코딩하지 않는다.
 - **코드 구조** — 비즈니스 로직과 UI를 분리한다. TypeScript `strict`를 유지하고 타입을 명확히 정의한다. `@/`는 `frontend/src/`를 가리킨다. `any`와 과도한 추상화를 피한다.
