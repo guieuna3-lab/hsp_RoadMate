@@ -85,7 +85,7 @@ test('추천 이유에는 그 트랙에 실제로 연결된 키워드만 남는�
   expect(playable.byTrack[1]).toEqual({ track: '빅데이터', matches: [] })
 })
 
-test('맞춤 선배는 관심 분야가 가장 많이 겹치는 한 명이고 동점이거나 키워드가 없으면 S01이다', () => {
+test('맞춤 선배는 가장 많이 겹치는 선배 중 S01·S02·S03 순서로 고르고 겹침이 없으면 S01이다', () => {
   // 선배의 관심 분야는 온보딩 9개 키워드로만 적는다.
   for (const senior of profiles) {
     expect(senior.interests.every((interest) => (keywords as string[]).includes(interest))).toBe(
@@ -96,11 +96,15 @@ test('맞춤 선배는 관심 분야가 가장 많이 겹치는 한 명이고 �
     const { senior, matches } = recommendSenior(selected)
     return senior.seniorId + ' ' + matches.join('·')
   }
+  // S01·S02가 2개씩 같으면 앞 순서인 S01이다.
   expect(pick(['데이터', '공공기관', '도서관'])).toBe('S01 데이터·공공기관')
-  expect(pick(['콘텐츠', '기획', '교육'])).toBe('S01 ')
-  expect(pick([])).toBe('S01 ')
+  // S02·S03이 1개씩 같고 S01은 0개면, 동점인 두 명 중 앞 순서인 S02다.
+  expect(pick(['개발', '연구'])).toBe('S02 개발')
+  // 셋 다 1개씩 같으면 S01이다.
+  expect(pick(['데이터'])).toBe('S01 데이터')
   expect(pick(['개발', '도서관'])).toBe('S02 도서관·개발')
   expect(pick(['인공지능', '연구'])).toBe('S03 인공지능·연구')
-  // S02·S03이 1개씩 같으면 S01로 둔다.
-  expect(pick(['개발', '연구'])).toBe('S01 ')
+  // 겹치는 선배가 없거나 키워드가 없을 때만 S01이다.
+  expect(pick(['콘텐츠', '기획', '교육'])).toBe('S01 ')
+  expect(pick([])).toBe('S01 ')
 })

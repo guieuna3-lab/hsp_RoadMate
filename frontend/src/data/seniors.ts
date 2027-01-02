@@ -17,15 +17,18 @@ export function getSenior(id: string | undefined | null) {
 export const defaultSeniorId = 'S01'
 
 // 맞춤 선배: 온보딩에서 고른 관심 키워드가 선배의 관심 분야(interests)와 겹치는 수로 고른다.
-// 가장 많이 겹치는 선배가 한 명일 때만 그 선배를, 동점이거나 겹치는 키워드가 없으면 S01을 고른다.
+// 가장 많이 겹치는 선배들 중에서 S01, S02, S03 순서로 고른다.
+// 겹치는 선배가 아무도 없거나 키워드가 없을 때만 S01을 보여 준다.
 export function recommendSenior(keywords: string[]) {
-  const scored = profiles.map((senior) => ({
-    senior,
-    matches: senior.interests.filter((interest) => keywords.includes(interest)),
-  }))
+  const scored = profiles
+    .map((senior) => ({
+      senior,
+      matches: senior.interests.filter((interest) => keywords.includes(interest)),
+    }))
+    .sort((a, b) => a.senior.seniorId.localeCompare(b.senior.seniorId))
   const best = Math.max(...scored.map((row) => row.matches.length))
-  const top = scored.filter((row) => row.matches.length === best)
-  if (best > 0 && top.length === 1) return top[0]
+  const top = scored.find((row) => row.matches.length === best)
+  if (best > 0 && top) return top
   const fallback = scored.find((row) => row.senior.seniorId === defaultSeniorId)
   if (!fallback) throw new Error('기본 선배 정보를 찾을 수 없습니다.')
   return fallback
