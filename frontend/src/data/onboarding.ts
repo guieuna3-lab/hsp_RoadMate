@@ -1,4 +1,5 @@
 import { demoTracks } from './plan'
+import { studentTerm as demoStudentTerm, terms } from './roadmate'
 
 export const tracks = [
   { name: '지식정보문화', college: '크리에이티브인문예술대학', filter: '인문예술' },
@@ -28,6 +29,8 @@ export type Draft = {
   keywords: string[]
   filter: string
   query: string
+  // 온보딩에서 고른 현재 학기. 트랙을 확정할 때 계획의 학적 학기로 반영한다.
+  studentTerm: string
 }
 
 function validChoices(value: unknown, options: string[], limit: number) {
@@ -36,9 +39,20 @@ function validChoices(value: unknown, options: string[], limit: number) {
   return [...new Set(choices)].slice(0, limit)
 }
 
-export function restoreDraft(value: unknown, confirmed: string[] = []): Draft {
+// 이전 세션에 학기가 없으면 확정한 계획의 학적 학기, 그마저 없으면 시연 학기를 쓴다.
+export function restoreDraft(
+  value: unknown,
+  confirmed: string[] = [],
+  confirmedTerm = demoStudentTerm,
+): Draft {
   const draft = value && typeof value === 'object' ? value : {}
   return {
+    studentTerm:
+      'studentTerm' in draft &&
+      typeof draft.studentTerm === 'string' &&
+      terms.includes(draft.studentTerm)
+        ? draft.studentTerm
+        : confirmedTerm,
     tracks: 'tracks' in draft ? validChoices(draft.tracks, demoTracks, 2) : confirmed,
     keywords: 'keywords' in draft ? validChoices(draft.keywords, Object.keys(interests), 3) : [],
     filter:

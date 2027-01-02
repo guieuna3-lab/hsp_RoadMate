@@ -3,6 +3,7 @@ import { Route, Routes, useLocation, useNavigate, useNavigationType } from 'reac
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Layout } from './components/Layout'
 import { StorageNotice } from './components/StorageNotice'
+import { termLabel } from './data/plan'
 import { NotFound } from './pages/NotFound'
 import { Welcome } from './pages/Welcome'
 import { Onboarding } from './pages/Onboarding'
@@ -133,7 +134,12 @@ export default function App() {
                 <Onboarding
                   draft={plan.draft}
                   updateDraft={plan.updateDraft}
-                  studentTerm={plan.studentTerm}
+                  termWarning={(term) => {
+                    const count = plan.recordsAfter(term).length
+                    return count
+                      ? `${termLabel(term)} 이후의 이수 기록 ${count}과목은 트랙을 확정하면 삭제돼요.`
+                      : undefined
+                  }}
                   onFinish={finish}
                 />
               }

@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
   ArrowUpDown,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
@@ -20,17 +22,19 @@ import {
   tracks,
   type Draft,
 } from '../data/onboarding'
+import { TermSheet } from '../components/TermSheet'
 import { demoTracks, termLabel } from '../data/plan'
 import { getCourse } from '../data/roadmate'
 
 type OnboardingProps = {
-  studentTerm: string
   draft: Draft
   updateDraft: (changes: Partial<Draft>) => void
   onFinish: (tracks: string[]) => void
+  // 이미 만든 계획이 있을 때 학기를 바꾸면 사라지는 이수 기록을 안내한다.
+  termWarning: (term: string) => string | undefined
 }
 
-export function Onboarding({ studentTerm, draft, updateDraft, onFinish }: OnboardingProps) {
+export function Onboarding({ draft, updateDraft, onFinish, termWarning }: OnboardingProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
@@ -71,7 +75,12 @@ export function Onboarding({ studentTerm, draft, updateDraft, onFinish }: Onboar
       </header>
       {step === 'start' && (
         <div className="question-body pt-2.5 pb-6">
-          <StepChoice studentTerm={studentTerm} pick={go} />
+          <StepChoice
+            studentTerm={draft.studentTerm}
+            onTermChange={(studentTerm) => updateDraft({ studentTerm })}
+            termWarning={termWarning}
+            pick={go}
+          />
         </div>
       )}
       {step === 'tracks' && (
@@ -93,11 +102,16 @@ export function Onboarding({ studentTerm, draft, updateDraft, onFinish }: Onboar
 
 function StepChoice({
   studentTerm,
+  onTermChange,
+  termWarning,
   pick,
 }: {
   studentTerm: string
+  onTermChange: (term: string) => void
+  termWarning: (term: string) => string | undefined
   pick: (choice: 'tracks' | 'interests') => void
 }) {
+  const [choosing, setChoosing] = useState(false)
   const options = [
     {
       key: 'tracks',
@@ -119,10 +133,21 @@ function StepChoice({
         지금 학기를 기준으로 다음 학기부터 계획을 세워요.
       </p>
       <section className="relative my-7 flex flex-col gap-2 rounded-[13px] bg-brand p-5 text-sm/[21px] font-medium text-pale before:absolute before:top-2/3 before:left-0 before:size-3.5 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:bg-canvas after:absolute after:top-2/3 after:right-0 after:size-3.5 after:translate-x-1/2 after:-translate-y-1/2 after:rounded-full after:bg-canvas compact:my-4">
-        <h2 className="font-semibold">현재 학기 · 시연용</h2>
+        <h2 className="font-semibold">현재 학기</h2>
         <p className="font-display text-[27px]/[39px] font-extrabold tracking-[-0.9px] text-white">
           {termLabel(studentTerm)}
         </p>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          className="-my-1 flex min-h-11 w-fit items-center gap-1 rounded-xl bg-white/15 px-3 text-sm font-semibold text-white"
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true })
+            setChoosing(true)
+          }}
+        >
+          학기 변경 <ChevronDown size={16} aria-hidden />
+        </button>
         <p>이수한 과목은 로드맵을 만든 뒤에 등록할 수 있어요.</p>
         <span className="absolute top-4 right-0 grid h-[68px] w-[33%] place-items-center border-l border-dashed border-white/40">
           <Route size={35} aria-hidden />
@@ -147,6 +172,17 @@ function StepChoice({
           <ChevronRight size={18} className="shrink-0" aria-hidden />
         </button>
       ))}
+      {choosing && (
+        <TermSheet
+          value={studentTerm}
+          warning={termWarning}
+          onClose={() => setChoosing(false)}
+          onConfirm={(term) => {
+            onTermChange(term)
+            setChoosing(false)
+          }}
+        />
+      )}
     </>
   )
 }
@@ -157,7 +193,7 @@ const collegeColors = {
   창의융합: { accent: 'bg-purple', card: 'bg-lavender ring-purple' },
 }
 
-function TrackPicker({ draft, updateDraft, onFinish }: Omit<OnboardingProps, 'studentTerm'>) {
+function TrackPicker({ draft, updateDraft, onFinish }: Omit<OnboardingProps, 'termWarning'>) {
   const { tracks: selected, filter, query } = draft
   const search = query.trim().toLowerCase()
   const matches = tracks.filter(

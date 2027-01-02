@@ -48,7 +48,11 @@ export function decodeSession(raw: string): Session | undefined {
           return
       }
     }
-    const draft = restoreDraft('draft' in data ? data.draft : undefined, saved?.tracks)
+    const draft = restoreDraft(
+      'draft' in data ? data.draft : undefined,
+      saved?.tracks,
+      saved?.studentTerm,
+    )
     return { saved, draft }
   } catch {
     return

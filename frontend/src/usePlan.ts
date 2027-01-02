@@ -3,7 +3,6 @@ import { restoreDraft, type Draft } from './data/onboarding'
 import { applyImport } from './data/importPlan'
 import * as edits from './data/planEdits'
 import { createPlan, defaultPlan, type Goal, type PlanState } from './data/plan'
-import { studentTerm } from './data/roadmate'
 import { activityRows, courseRows, type ActivityInput } from './data/personalization'
 import { readSession, saveSession, type SaveResult, type Session } from './data/session'
 
@@ -63,12 +62,22 @@ export function usePlan() {
     const prev = latest.current
     commit({ ...prev, draft: { ...prev.draft, ...changes } })
   }
+  // 온보딩에서 고른 학기로 확정한다. 기존 계획이 있으면 학기 변경 규칙을 먼저 적용한다.
   function confirmTracks(tracks: string[]) {
     const prev = latest.current
+    const term = prev.draft.studentTerm
+    const base = prev.saved && edits.changeStudentTerm(prev.saved, term).plan
     commit({
-      saved: createPlan(tracks, prev.saved?.studentTerm ?? studentTerm, prev.saved),
+      saved: createPlan(tracks, term, base),
       draft: { ...prev.draft, tracks, query: '', filter: '전체' },
     })
+  }
+  // 내 정보에서 바꾼 학기는 온보딩 입력값에도 반영해 트랙 재선택 시 되돌아가지 않게 한다.
+  function setStudentTerm(term: string) {
+    const prev = latest.current
+    const result = edits.changeStudentTerm(prev.saved ?? defaultPlan, term)
+    if (result.ok) commit({ saved: result.plan, draft: { ...prev.draft, studentTerm: term } })
+    return result
   }
   function update(change: (current: PlanState) => PlanState) {
     const current = latest.current.saved ?? defaultPlan
@@ -124,6 +133,8 @@ export function usePlan() {
     togglePriority: (id: string) => update((current) => edits.togglePriority(current, id)),
     saveGoal: (goal: Goal) => update((current) => ({ ...current, goal })),
     setTerm: (term: string) => update((current) => edits.setCalendar(current, term)),
+    setStudentTerm,
+    recordsAfter: (term: string) => edits.recordsAfter(plan, term),
     draft,
     updateDraft,
     confirmTracks,
