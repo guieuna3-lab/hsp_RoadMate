@@ -4,7 +4,13 @@ import { ChevronLeft, FileDown, Search } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import blueprint from '../assets/blueprint.svg'
 import { TrackNotice } from '../components/SeniorFrame'
-import { earnedCredits, trackSummary, trackTarget } from '../data/credits'
+import {
+  earnedCredits,
+  requiredCourses,
+  trackSummary,
+  trackTarget,
+  type RequiredState,
+} from '../data/credits'
 import { filterCourses, recordEligibility } from '../data/personalization'
 import { roadmapDocument } from '../data/document'
 import { termLabel } from '../data/plan'
@@ -395,6 +401,53 @@ function progress(value: number, target: number, applied: number) {
   return value + ' / ' + target + '학점 · ' + Math.round((applied * 100) / target) + '%'
 }
 
+const requiredTone: Record<RequiredState, string> = {
+  earned: 'text-ocean',
+  planned: 'text-brand',
+  remaining: 'text-sub',
+  unavailable: 'text-sub',
+}
+
+// 전공필수 학점을 채워도 빠진 필수과목이 있는지 트랙별로 보여 준다.
+function RequiredList({
+  track,
+  target,
+  selected,
+}: {
+  track: string
+  target: number
+  selected: Plan['selected']
+}) {
+  const { courses, earned, planned, remaining } = requiredCourses(track, selected)
+  if (!courses.length) return null
+  return (
+    <div className="mt-3 space-y-2 border-t border-line pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <h3 className="text-sm/[21px] font-medium">트랙 필수과목 {courses.length}개</h3>
+        <p className="text-xs/[18px] font-bold">
+          이수 {earned} · 계획 {planned} · 남음 {remaining}
+        </p>
+      </div>
+      <p className="text-xs/[18px] font-bold text-sub">
+        전공필수 {target}학점을 채워도 남은 필수과목이 있는지 확인하세요.
+      </p>
+      <ul aria-label={track + ' 필수과목'} className="space-y-2">
+        {courses.map((course) => (
+          <li
+            key={course.id}
+            className="flex items-center justify-between gap-2 text-sm/[21px] font-medium"
+          >
+            <span className="min-w-0">{course.name}</span>
+            <span className={'shrink-0 text-xs/[18px] font-bold ' + requiredTone[course.state]}>
+              {course.label}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function CreditDetails({ plan }: Props) {
   const back = useBack('/credits')
   return (
@@ -435,6 +488,11 @@ export function CreditDetails({ plan }: Props) {
                 <CreditBar earned={row.appliedEarned} target={row.target} />
               </div>
             ))}
+            <RequiredList
+              track={track}
+              target={rows.find((row) => row.category === '전공필수')?.target ?? 0}
+              selected={plan.selected}
+            />
             {i === plan.tracks.length - 1 && (
               <p className="mt-3 text-[13px]/5 text-sub">
                 선배에게서 가져온 과목은 수강 예정으로 표시돼요. 이수 학점에는 포함되지 않아요.
@@ -504,6 +562,13 @@ function RoadmapDocument({ doc, print = false }: { doc: RoadmapDoc; print?: bool
             )}
           </div>
         ))}
+      </section>
+      <section className="mt-3 space-y-2 border-t border-line pt-3">
+        <h3 className="text-[15px] font-bold text-ink break-after-avoid">졸업 후 5년 계획</h3>
+        {/* 줄바꿈을 그대로 보여 주고 띄어 쓰지 않은 긴 글도 줄을 바꿔 잘리지 않게 한다. */}
+        <p className="text-sm font-medium whitespace-pre-wrap wrap-anywhere">
+          {doc.fiveYearPlan || '아직 작성하지 않았어요'}
+        </p>
       </section>
       <section className="mt-3 space-y-2 border-t border-line pt-3">
         <h3 className="text-[15px] font-bold text-ink">실제 이수 학점</h3>

@@ -1,4 +1,4 @@
-import type { PlanState, Receipt } from './plan'
+import { cleanFiveYearPlan, type Goal, type PlanState, type Receipt } from './plan'
 import { terms } from './roadmate'
 import {
   activityCategories,
@@ -217,6 +217,14 @@ function editable(plan: PlanState, id: string) {
     item.source !== 'record' &&
     (plan.ids.includes(id) || !!plan.activityIds?.includes(id))
   )
+}
+
+// 목표와 5년 계획은 각각 선택 사항이다. 고르지 않았거나 비운 항목은 저장값에서 뺀다.
+export function saveGoal(plan: PlanState, goal: Goal | undefined, fiveYearPlan: string) {
+  const next: PlanState = { ...plan, goal, fiveYearPlan: cleanFiveYearPlan(fiveYearPlan) }
+  if (!next.goal) delete next.goal
+  if (!next.fiveYearPlan) delete next.fiveYearPlan
+  return next
 }
 
 export function togglePriority(plan: PlanState, id: string): PlanState {
