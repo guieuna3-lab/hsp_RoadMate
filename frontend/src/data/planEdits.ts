@@ -11,7 +11,9 @@ import {
   isUpcoming,
   itemFromDemo,
   normalizeName,
+  recordEligibility,
   type ActivityInput,
+  type CourseItem,
   type PersonalItem,
   type PlannedActivity,
 } from './personalization'
@@ -75,6 +77,36 @@ export function addCourses(
     items[id] = { id, courseId, term, placementId: check.placement?.id, source: 'direct' }
     ids.push(id)
   }
+  return success({ ...setCalendar(plan, term), items, ids })
+}
+
+// 이수 관리 전용. 같은 과목의 기존 기록은 같은 위치에서 교체하고 null이면 기록을 지운다.
+// 실제 이수 배치가 있으면 그 ID를 그대로 써서 이전 세션과 같은 ID를 유지한다.
+export function recordCourse(plan: PlanState, courseId: string, term: string | null): EditResult {
+  const existing = courseInPlan(plan, courseId)
+  if (term === null) {
+    if (existing?.slotType !== 'record') return fail(plan, '삭제할 이수 기록이 없어요.')
+    const items = { ...plan.items }
+    delete items[existing.id]
+    return success({ ...plan, items, ids: plan.ids.filter((id) => id !== existing.id) })
+  }
+  const check = recordEligibility(plan, courseId, term)
+  if (!check.allowed) return fail(plan, check.reason)
+  if (existing?.term === term) return success(plan)
+  const id = check.placement?.id ?? nextId()
+  const item: CourseItem = {
+    id,
+    courseId,
+    term,
+    placementId: check.placement?.id,
+    source: 'record',
+  }
+  const items = { ...plan.items }
+  if (existing) delete items[existing.id]
+  items[id] = item
+  const ids = existing
+    ? plan.ids.map((value) => (value === existing.id ? id : value))
+    : [...plan.ids, id]
   return success({ ...setCalendar(plan, term), items, ids })
 }
 

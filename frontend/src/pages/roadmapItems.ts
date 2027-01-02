@@ -36,7 +36,8 @@ export type RoadmapItem = ReturnType<typeof toItem>
 
 // 실제 배치가 없는 계획에 같은 과목의 다른 학기 시간을 가져오지 않는다.
 export function pendingLabel(row: Placement | PlannedCourse) {
-  if ('source' in row && !row.placementId) return '개설 미확정 · 시간 미정'
+  if ('source' in row && !row.placementId)
+    return row.slotType === 'record' ? '수업 시간 기록 없음' : '개설 미확정 · 시간 미정'
   return row.meetings.length ? null : '시간 미정'
 }
 
