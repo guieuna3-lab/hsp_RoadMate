@@ -154,3 +154,28 @@
     transform: translateY(4px);
   }
 }
+
+/* 대표 로드맵 PDF 저장: 화면에서는 인쇄본을 숨기고, 인쇄할 때는 앱 대신 인쇄본만 A4로 출력한다. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+  /* 넓은 화면의 body 가운데 정렬이 남으면 Chrome이 인쇄본을 내용 폭으로 줄인다. */
+  body {
+    display: block !important;
+    place-items: normal !important;
+    min-height: 0 !important;
+    background: white !important;
+  }
+  #root {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+  }
+}
