@@ -22,7 +22,14 @@ async function recordLastTerm(page: Page, query: string, name: RegExp) {
   await expect(page).toHaveURL(/\/credits\/search/)
 }
 
-test('남은 필수과목 버튼과 목록은 실제 계획·이수 기록으로 세고 담기·삭제·기록에 따라 바뀐다', async ({
+// 지식의 세계(2학년 1학기 계획)를 학기별 계획에서 지운다.
+async function removeKnowledgeWorld(page: Page) {
+  await page.goto('/roadmap/semesters?term=2-1')
+  await page.getByRole('button', { name: '지식의 세계 삭제' }).click()
+  await expect(page.getByRole('button', { name: '지식의 세계 상세 보기' })).toBeHidden()
+}
+
+test('새 계획의 남은 필수과목 버튼은 실제 계획으로 센 개수를 보이고 상세에 과목별 상태를 보여 준다', async ({
   page,
 }) => {
   await page.goto('/credits')
@@ -47,35 +54,36 @@ test('남은 필수과목 버튼과 목록은 실제 계획·이수 기록으로
   ])
   await expect(requiredItem(page, '빅데이터', '데이터마이닝')).toContainText('계획 · 3학년 1학기')
   await expectNoHorizontalOverflow(page)
+})
 
-  // 계획에 담으면 그 학기로 표시하고 남은 개수가 줄어든다.
+test('필수과목을 계획에 담으면 그 학기로, 계획에서 지우면 남음으로 바뀐다', async ({ page }) => {
   await page.goto('/roadmap/courses?term=3-1')
   await page.getByRole('searchbox', { name: '과목명 또는 학수번호' }).fill('지식문화경영')
   await page.getByRole('checkbox', { name: '지식문화경영', exact: true }).check()
   await page.getByRole('button', { name: '1과목 추가하기' }).click()
   await expect(page).toHaveURL(/\/roadmap\/semesters\?term=3-1/)
-  await page.goto('/credits')
-  await expect(page.getByRole('link', { name: '지식정보문화 남은 필수과목 4개' })).toBeVisible()
   await page.goto('/credits/details')
   await expect(requiredItem(page, '지식정보문화', '지식문화경영')).toContainText(
     '계획 · 3학년 1학기',
   )
+  await expect(page.getByText('이수 0 · 계획 3 · 남음 4')).toBeVisible()
 
-  // 계획에서 지우면 다시 남음이 된다.
-  await page.goto('/roadmap/semesters?term=2-1')
-  await page.getByRole('button', { name: '지식의 세계 삭제' }).click()
-  await expect(page.getByRole('button', { name: '지식의 세계 상세 보기' })).toBeHidden()
-  await page.goto('/credits/details')
+  await removeKnowledgeWorld(page)
+  await page.goto('/credits')
+  await page.getByRole('link', { name: '지식정보문화 남은 필수과목 5개' }).click()
   await expect(requiredItem(page, '지식정보문화', '지식의 세계')).toContainText('남음')
   await expect(page.getByText('이수 0 · 계획 2 · 남음 5')).toBeVisible()
+})
 
-  // 지난 학기 이수로 기록하면 이수 완료가 되고 기록을 지우면 남음으로 돌아간다.
+test('필수과목을 이수로 기록하면 이수 완료가 되고 기록을 지우면 남음으로 돌아간다', async ({
+  page,
+}) => {
+  await removeKnowledgeWorld(page)
   await recordLastTerm(page, '지식의', /지식의 세계.*추가/)
   await page.goto('/credits')
-  await expect(page.getByRole('link', { name: '지식정보문화 남은 필수과목 4개' })).toBeVisible()
-  await page.goto('/credits/details')
+  await page.getByRole('link', { name: '지식정보문화 남은 필수과목 5개' }).click()
   await expect(requiredItem(page, '지식정보문화', '지식의 세계')).toContainText('이수 완료')
-  await expect(page.getByText('이수 1 · 계획 2 · 남음 4')).toBeVisible()
+  await expect(page.getByText('이수 1 · 계획 1 · 남음 5')).toBeVisible()
 
   await page.goto('/credits/record/RM007')
   await page.getByRole('button', { name: '이수 기록 삭제' }).click()
@@ -83,7 +91,7 @@ test('남은 필수과목 버튼과 목록은 실제 계획·이수 기록으로
   await expect(page).toHaveURL(/\/credits\/search/)
   await page.goto('/credits/details')
   await expect(requiredItem(page, '지식정보문화', '지식의 세계')).toContainText('남음')
-  await expect(page.getByText('이수 0 · 계획 2 · 남음 5')).toBeVisible()
+  await expect(page.getByText('이수 0 · 계획 1 · 남음 6')).toBeVisible()
 })
 
 test('트랙 순서를 바꿔도 필수과목 버튼과 목록은 각자의 트랙 아래에 표시된다', async ({ page }) => {
