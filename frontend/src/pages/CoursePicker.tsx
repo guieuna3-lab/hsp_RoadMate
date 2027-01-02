@@ -5,6 +5,7 @@ import { SeniorFrame, TrackNotice } from '../components/SeniorFrame'
 import { demoTrackNote } from '../data/onboarding'
 import { courseEligibility, filterCourses, unavailableCourses } from '../data/personalization'
 import { buildSemesters, termLabel } from '../data/plan'
+import { candidateConflicts, overlapReason } from '../data/schedule'
 import { courses, getCourse } from '../data/roadmate'
 import type { Plan } from '../usePlan'
 import { CourseAction } from './CourseAction'
@@ -43,6 +44,16 @@ export function CoursePicker({ plan }: { plan: Plan }) {
     () => location.state?.selection ?? { ...emptyFilters, ids: [] },
   )
   const results = filterCourses(selection)
+  // 시간 겹침은 이 학기의 기존 수업과 지금 고른 과목을 함께 비교한다. 담기는 막지 않는다.
+  const scheduled = [
+    ...plan.selected,
+    ...selection.ids.flatMap((id) => {
+      const placement = courseEligibility(plan.state, id, term).placement
+      return placement
+        ? [{ id: 'pick-' + id, courseId: id, term, meetings: placement.meetings }]
+        : []
+    }),
+  ]
   const chosen = selection.ids.map(getCourse)
   const extra = chosen.reduce((sum, course) => sum + course.credits, 0)
   const unconfirmed = chosen.filter(
@@ -200,11 +211,23 @@ export function CoursePicker({ plan }: { plan: Plan }) {
       {results.length ? (
         <ul className="mt-3 divide-y divide-line rounded-[14px] bg-white px-3">
           {results.map((course) => {
-            const { allowed, existing, reason, needsConfirmation } = courseEligibility(
+            const { allowed, existing, reason, needsConfirmation, placement } = courseEligibility(
               plan.state,
               course.id,
               term,
             )
+            const overlap =
+              allowed && placement
+                ? overlapReason(
+                    candidateConflicts(scheduled, {
+                      id: 'pick-' + course.id,
+                      courseId: course.id,
+                      term,
+                      meetings: placement.meetings,
+                    }),
+                    course.id,
+                  )
+                : ''
             const selected = selection.ids.includes(course.id)
             const planned = existing?.slotType === 'plan'
             const infoId = 'course-info-' + course.id
@@ -245,6 +268,9 @@ export function CoursePicker({ plan }: { plan: Plan }) {
                             {reason}
                           </span>
                         )
+                      )}
+                      {overlap && (
+                        <span className="mt-1 block font-semibold text-red">{overlap}</span>
                       )}
                     </span>
                   </span>
