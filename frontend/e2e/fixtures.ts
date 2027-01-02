@@ -1,5 +1,8 @@
 import { test as base, expect, type Page } from '@playwright/test'
 
+// 시나리오에서 일부러 낸 화면 오류. React가 남기는 로그는 늦게 도착할 수 있어 마지막 검사에서만 뺀다.
+export const intentionalError = 'E2E 화면 오류'
+
 // 모든 시나리오에서 콘솔 오류와 처리되지 않은 예외가 없어야 한다.
 export const test = base.extend<{ consoleErrors: string[] }>({
   consoleErrors: [
@@ -10,7 +13,10 @@ export const test = base.extend<{ consoleErrors: string[] }>({
       })
       page.on('pageerror', (error) => errors.push(error.message))
       await use(errors)
-      expect(errors, '콘솔 오류').toEqual([])
+      expect(
+        errors.filter((message) => !message.includes(intentionalError)),
+        '콘솔 오류',
+      ).toEqual([])
     },
     { auto: true },
   ],

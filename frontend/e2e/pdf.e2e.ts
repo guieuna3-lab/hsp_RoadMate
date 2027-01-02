@@ -16,7 +16,7 @@ test('PDF로 저장은 문서 제목을 파일 이름으로 바꿔 인쇄 창을
   await page.getByRole('button', { name: 'PDF로 저장' }).click()
   await expect(page.locator('html')).toHaveAttribute(
     'data-printed-title',
-    '로드메이트_대표로드맵_1학년2학기',
+    '청사진_대표로드맵_1학년2학기',
   )
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
   await expect(page).toHaveTitle(original)

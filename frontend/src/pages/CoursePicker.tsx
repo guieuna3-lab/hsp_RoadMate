@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { SeniorFrame, TrackNotice } from '../components/SeniorFrame'
 import { demoTrackNote } from '../data/onboarding'
-import { courseEligibility, filterCourses, unavailableCourses } from '../data/personalization'
+import { courseEligibility, filterCourses, matchingUnavailable } from '../data/personalization'
 import { buildSemesters, termLabel } from '../data/plan'
 import { candidateConflicts, overlapReason } from '../data/schedule'
 import { courses, getCourse } from '../data/roadmate'
@@ -201,7 +201,7 @@ export function CoursePicker({ plan }: { plan: Plan }) {
         </div>
       )}
       {results.some((course) => course.id === demoTrackNote.courseId) && <TrackNotice />}
-      {unavailableCourses.map((item) => (
+      {matchingUnavailable(selection.query).map((item) => (
         <aside key={item.id} className="mt-2 rounded-xl bg-rose px-3 py-2 text-[13px]/5 text-red">
           <strong>{item.name}</strong> · {termLabel(item.term)}
           <br />

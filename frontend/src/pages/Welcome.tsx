@@ -16,7 +16,7 @@ export function Welcome({ studentTerm }: { studentTerm: string }) {
         </span>
       </h1>
       <p className="mt-4 px-[25px] text-base/[25px] font-medium tracking-[-0.45px] text-navy compact:mt-2 compact:text-sm/[21px]">
-        로드메이트에서 선배의 수업과 활동을 살펴보고
+        청사진에서 선배의 수업과 활동을 살펴보고
         <br />
         나만의 학기별 계획을 세워 보세요.
       </p>

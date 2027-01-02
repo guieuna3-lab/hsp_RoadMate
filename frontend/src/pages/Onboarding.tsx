@@ -500,6 +500,7 @@ function Recommendation({
         {suggestions.length > 0 && (
           <>
             <h2 className="text-lg/[26px] font-bold">이런 조합은 어때요?</h2>
+            {/* 문학문화콘텐츠 과목 데이터가 없어 고를 수 없다. 카드·버튼처럼 보이지 않게 흐린 목록으로 둔다. */}
             <ul
               aria-label="시연 준비 중인 조합"
               className="divide-y divide-line border-y border-line"
