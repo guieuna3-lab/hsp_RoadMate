@@ -162,16 +162,20 @@ export function Timetable({ plan }: { plan: Plan }) {
       {senior ? (
         <>
           <div className="mt-2 flex min-h-12 items-center justify-between">
-            <button
-              className="-ml-3 flex min-h-11 items-center text-base font-bold"
-              aria-label="뒤로"
-              onClick={() =>
-                state?.from === 'detail' ? navigate(-1) : navigate('/timetable', { replace: true })
-              }
-            >
-              <ChevronLeft className="mx-2" size={20} aria-hidden />
-              선배 시간표
-            </button>
+            <div className="flex items-center">
+              <button
+                className="-ml-4 grid size-11 place-items-center"
+                aria-label="뒤로"
+                onClick={() =>
+                  state?.from === 'detail'
+                    ? navigate(-1)
+                    : navigate('/timetable', { replace: true })
+                }
+              >
+                <ChevronLeft size={20} aria-hidden />
+              </button>
+              <h1 className="-ml-1 text-base font-bold">선배 시간표</h1>
+            </div>
             <span className="text-xs text-sub">
               {termLabel(term)} ·{' '}
               <strong className="text-sm text-brand">{credits(items)}학점</strong>
