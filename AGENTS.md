@@ -18,8 +18,9 @@ hsp_RoadMate/
 ├── .editorconfig, .gitattributes, .gitignore
 └── frontend/
     ├── README.md, .nvmrc, package.json, package-lock.json
-    ├── index.html, vite.config.ts, tsconfig.json
+    ├── index.html, vite.config.ts, tsconfig.json, playwright.config.ts
     ├── eslint.config.js, .prettierrc.json, .prettierignore
+    ├── e2e/ (fixtures.ts, smoke.e2e.ts, personalization.e2e.ts)
     ├── src/
     │   ├── main.tsx, App.tsx, usePlan.ts, viewHistory.ts, styles.css
     │   ├── assets/ (campus.jpg, roadmate.png, blueprint.svg)
@@ -117,13 +118,14 @@ hsp_RoadMate/
 | 앱 | React·React DOM 19.3.1, React Router 7.18.8 |
 | 타입·빌드 | TypeScript 6.0.3, Vite 8.4.6, @vitejs/plugin-react 6.4.0 |
 | 스타일·아이콘 | Tailwind CSS·@tailwindcss/vite 4.3.5, lucide-react 1.96.0, @fontsource-variable/noto-sans-kr 5.3.2, @fontsource-variable/hahmlet 6.0.1, @fontsource/ibm-plex-sans-kr 6.0.1 |
-| 품질·테스트 | ESLint 10.17.0, typescript-eslint 8.77.0, Prettier 3.10.3, Vitest 5.1.2 |
+| 품질·테스트 | ESLint 10.17.0, typescript-eslint 8.77.0, Prettier 3.10.3, Vitest 5.1.2, @playwright/test 1.66.1(2027-01-02 추가) |
 
 팀의 개발 기준은 `frontend/.nvmrc`의 Node.js 24다. [package.json](frontend/package.json)에서 지원 범위와 스크립트를 확인하고 [잠금 파일](frontend/package-lock.json)과 `npm.cmd ls --depth=0`으로 실제 설치 버전을 대조한다. 기존 패키지를 우선 활용하고 불필요한 라이브러리는 추가하지 않는다.
 
 - Windows PowerShell에서 저장소 루트 기준으로 `Set-Location .\frontend`를 실행한다. `node -v`, `npm.cmd -v`로 환경을 확인하고 최초 설치 시 `npm.cmd ci`, 서버 시작 시 `npm.cmd run dev`를 실행한다. [프론트엔드 실행·시연 안내](frontend/README.md)를 참고한다.
 - 작업 후 `frontend/`에서 관련 테스트와 빌드를 검증한다. `npm.cmd run check`는 Prettier 검사 → ESLint → Vitest → 빌드 순으로 실행한다. 빌드에는 `tsc --noEmit`과 `vite build`가 포함된다. 개별 명령은 `npm.cmd test`, `npm.cmd run typecheck`, `npm.cmd run build`다.
 - UI 변경은 브라우저에서 320 × 568, 390 × 844, 430 × 932px로 점검한다. 과목·활동 혼합 선택, 중복 및 취소, 학기별 동기화, 새로고침과 트랙 재선택을 확인한다. 가로 넘침, 터치 영역, 하단에 가려지는 항목, 콘솔 오류도 점검한다.
+- `npm.cmd run e2e`는 Playwright로 세 크기에서 온보딩, 주요 경로, 직접 편집과 세션 변환 시나리오를 실행하고 가로 넘침과 콘솔 오류를 자동 확인한다. 개발 서버는 5180 포트로 자동 실행된다. 설치된 Chrome을 사용하며 Chrome이 없으면 `npx playwright install chromium` 후 `E2E_BROWSER=chromium`을 지정한다. 시간이 걸리므로 `check`와 분리했고 UI 변경 PR에서는 함께 실행한다. 새 화면과 흐름을 추가하면 `e2e/`에 시나리오를 추가한다.
 - 실행한 검사, 실패 원인, 미검증 범위를 구분해 한국어로 보고한다.
 
 ## 향후 개발 계획과 미확정 사항
