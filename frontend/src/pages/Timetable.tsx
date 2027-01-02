@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronLeft, Clock, Info, UsersRound, X } from 'lucide-react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Header } from '../components/Layout'
+import { ConflictNotice } from '../components/ConflictNotice'
 import { MissingSenior } from '../components/SeniorFrame'
+import { conflictSlots, findConflicts } from '../data/schedule'
 import { importOptions } from '../data/importPlan'
 import type { PlannedCourse } from '../data/personalization'
 import { buildSemesters, credits, termLabel } from '../data/plan'
@@ -38,95 +40,112 @@ function Week({
 }) {
   const pending = items.filter(pendingLabel)
   const scheduled = items.filter((item) => !pendingLabel(item))
+  const conflicts = findConflicts(scheduled)
+  const overlapping = conflictSlots(conflicts)
   const { term, canRecord, isUpcoming } = semester
   return (
-    <section
-      aria-label="주간 시간표"
-      className="-mx-1 mt-3.5 rounded-[19px] bg-white pt-2.5 pr-2.5 pb-4.5 pl-[38px] [&_button]:min-w-11"
-    >
-      <div className="grid h-[30px] grid-cols-5 text-center text-sm font-bold text-sub">
-        {days.map((day) => (
-          <span key={day}>{day}</span>
-        ))}
-      </div>
-      <div className="relative grid h-[432px] grid-cols-5 grid-rows-[repeat(540,1fr)] border-r border-line">
-        {Array.from({ length: 10 }, (_, i) => (
-          <div
-            key={i}
-            className="absolute w-full border-t border-slate-200"
-            style={{ top: (i * 100) / 9 + '%' }}
-          >
-            <span className="absolute -top-2.5 -left-8 w-6 text-center text-[11px]/5 text-sub">
-              {String(i + 9).padStart(2, '0')}
-            </span>
-          </div>
-        ))}
-        {days.map((day, i) => (
-          <div
-            key={day}
-            className="absolute inset-y-0 border-l border-slate-200"
-            style={{ left: i * 20 + '%' }}
-          />
-        ))}
-        {scheduled.flatMap((item) =>
-          item.meetings.map(({ isoWeekday, start, end }) => (
-            <button
-              key={item.id + isoWeekday + start}
-              className={
-                'z-1 m-px flex min-h-11 flex-col items-center justify-evenly rounded-lg text-[clamp(10px,3vw,11px)]/3.5 ' +
-                colors[item.colorIndex]
-              }
-              style={{
-                gridColumn: isoWeekday,
-                gridRow: `${minutesFromNine(start) + 1} / ${minutesFromNine(end) + 1}`,
-              }}
-              aria-label={`${getCourse(item.courseId).name} ${days[isoWeekday - 1]}요일 ${start}–${end}`}
-              onClick={() => onOpen(item)}
-            >
-              <strong className="break-all whitespace-pre-line">{item.gridLabel}</strong>
-              <span>{start}</span>
-            </button>
-          )),
-        )}
-        {!items.length && (
-          <div className="absolute inset-x-1 top-1/2 -translate-y-1/2 rounded-2xl border border-line bg-white p-4 text-center">
-            <p className="font-bold">
-              {canRecord ? '등록한 이수 과목이 없어요' : '이 학기에 등록한 수업이 없어요'}
-            </p>
-            <Link
-              className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-pale text-sm font-bold text-deep"
-              to={
-                canRecord
-                  ? '/credits/search?term=' + term
-                  : isUpcoming
-                    ? '/seniors?term=' + term
-                    : '/credits'
-              }
-            >
-              {canRecord
-                ? '이수 기록 등록'
-                : isUpcoming
-                  ? '선배 탐색으로 이동'
-                  : '이수 관리로 이동'}
-            </Link>
-          </div>
-        )}
-      </div>
-      {pending.length > 0 && (
-        <div className="mt-4 -ml-6 space-y-1">
-          {pending.map((item) => (
-            <button
-              key={item.id}
-              className="flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-soft px-3 py-2 text-left text-sm font-medium"
-              onClick={() => onOpen(item)}
-            >
-              <span className="pill bg-cream text-orange">{pendingLabel(item)}</span>
-              <span>{getCourse(item.courseId).name}</span>
-            </button>
+    <>
+      <ConflictNotice
+        conflicts={conflicts}
+        onOpen={(id) => {
+          const item = scheduled.find((row) => row.id === id)
+          if (item) onOpen(item)
+        }}
+      />
+      <section
+        aria-label="주간 시간표"
+        className="-mx-1 mt-3.5 rounded-[19px] bg-white pt-2.5 pr-2.5 pb-4.5 pl-[38px] [&_button]:min-w-11"
+      >
+        <div className="grid h-[30px] grid-cols-5 text-center text-sm font-bold text-sub">
+          {days.map((day) => (
+            <span key={day}>{day}</span>
           ))}
         </div>
-      )}
-    </section>
+        <div className="relative grid h-[432px] grid-cols-5 grid-rows-[repeat(540,1fr)] border-r border-line">
+          {Array.from({ length: 10 }, (_, i) => (
+            <div
+              key={i}
+              className="absolute w-full border-t border-slate-200"
+              style={{ top: (i * 100) / 9 + '%' }}
+            >
+              <span className="absolute -top-2.5 -left-8 w-6 text-center text-[11px]/5 text-sub">
+                {String(i + 9).padStart(2, '0')}
+              </span>
+            </div>
+          ))}
+          {days.map((day, i) => (
+            <div
+              key={day}
+              className="absolute inset-y-0 border-l border-slate-200"
+              style={{ left: i * 20 + '%' }}
+            />
+          ))}
+          {scheduled.flatMap((item) =>
+            item.meetings.map(({ isoWeekday, start, end }) => (
+              <button
+                key={item.id + isoWeekday + start}
+                className={
+                  'z-1 m-px flex min-h-11 flex-col items-center justify-evenly rounded-lg text-[clamp(10px,3vw,11px)]/3.5 ' +
+                  colors[item.colorIndex] +
+                  (overlapping.has(item.id + isoWeekday + start)
+                    ? ' opacity-90 ring-2 ring-red ring-inset'
+                    : '')
+                }
+                style={{
+                  gridColumn: isoWeekday,
+                  gridRow: `${minutesFromNine(start) + 1} / ${minutesFromNine(end) + 1}`,
+                }}
+                aria-label={
+                  `${getCourse(item.courseId).name} ${days[isoWeekday - 1]}요일 ${start}–${end}` +
+                  (overlapping.has(item.id + isoWeekday + start) ? ' · 시간 겹침' : '')
+                }
+                onClick={() => onOpen(item)}
+              >
+                <strong className="break-all whitespace-pre-line">{item.gridLabel}</strong>
+                <span>{start}</span>
+              </button>
+            )),
+          )}
+          {!items.length && (
+            <div className="absolute inset-x-1 top-1/2 -translate-y-1/2 rounded-2xl border border-line bg-white p-4 text-center">
+              <p className="font-bold">
+                {canRecord ? '등록한 이수 과목이 없어요' : '이 학기에 등록한 수업이 없어요'}
+              </p>
+              <Link
+                className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-pale text-sm font-bold text-deep"
+                to={
+                  canRecord
+                    ? '/credits/search?term=' + term
+                    : isUpcoming
+                      ? '/seniors?term=' + term
+                      : '/credits'
+                }
+              >
+                {canRecord
+                  ? '이수 기록 등록'
+                  : isUpcoming
+                    ? '선배 탐색으로 이동'
+                    : '이수 관리로 이동'}
+              </Link>
+            </div>
+          )}
+        </div>
+        {pending.length > 0 && (
+          <div className="mt-4 -ml-6 space-y-1">
+            {pending.map((item) => (
+              <button
+                key={item.id}
+                className="flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-soft px-3 py-2 text-left text-sm font-medium"
+                onClick={() => onOpen(item)}
+              >
+                <span className="pill bg-cream text-orange">{pendingLabel(item)}</span>
+                <span>{getCourse(item.courseId).name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </>
   )
 }
 

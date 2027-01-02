@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import { SeniorFrame } from '../components/SeniorFrame'
 import { courseEligibility } from '../data/personalization'
 import { buildSemesters, termLabel } from '../data/plan'
+import { candidateConflicts, overlapReason } from '../data/schedule'
 import { getCourse } from '../data/roadmate'
 import type { Plan } from '../usePlan'
 import { CourseAction } from './CourseAction'
@@ -44,7 +45,23 @@ export function CourseMove({ plan }: { plan: Plan }) {
   const course = getCourse(item.courseId)
   const options = semesters
     .filter((row) => row.isUpcoming && row.term !== source.term)
-    .map((row) => ({ ...row, ...courseEligibility(plan.state, item.courseId, row.term, item.id) }))
+    .map((row) => {
+      const check = courseEligibility(plan.state, item.courseId, row.term, item.id)
+      // 옮길 학기의 기존 수업과 시간이 겹치면 안내한다. 이동은 막지 않는다.
+      const overlap =
+        check.allowed && check.placement
+          ? overlapReason(
+              candidateConflicts(plan.selected, {
+                id: item.id,
+                courseId: item.courseId,
+                term: row.term,
+                meetings: check.placement.meetings,
+              }),
+              item.courseId,
+            )
+          : ''
+      return { ...row, ...check, overlap }
+    })
   const target = options.find((row) => row.term === term && row.allowed)
 
   return (
@@ -117,6 +134,11 @@ export function CourseMove({ plan }: { plan: Plan }) {
                     }
                   >
                     {row.reason}
+                  </span>
+                )}
+                {row.overlap && (
+                  <span className="mt-1 block text-[13px] font-semibold text-red">
+                    {row.overlap}
                   </span>
                 )}
               </span>
