@@ -74,7 +74,8 @@ npm.cmd run dev
 
 - 가상 선배 3명의 시간표는 2학년 1학기 예시입니다. 학기별 계획에는 다음 학기부터 추가할 수 있습니다. 과거 이수 기록과 이미 담긴 과목·활동은 중복으로 가져올 수 없습니다.
 - 문헌정보학 현장실습은 시연에서 2026년 미개설로 표시하는 참고 항목입니다. 실제 개설 정보와 성적, 졸업 요건은 판정하지 않습니다.
-- 질문 단계에서 뒤로 갔다가 다시 들어가거나 같은 탭에서 새로고침해도 검색어, 단과대 필터, 선택한 트랙과 키워드가 유지됩니다. 입력 중인 값과 확정된 계획은 탭의 `sessionStorage`에 있는 `roadmate:demo:v2`에 구분해 저장합니다. 이전 버전의 `roadmate:demo:v1`이 있으면 계획 순서를 유지해 불러오고 새 키에 다시 저장합니다. 브라우저에서 저장을 차단하면 메모리에서만 동작합니다.
+- 질문 단계에서 뒤로 갔다가 다시 들어가거나 같은 탭에서 새로고침해도 검색어, 단과대 필터, 선택한 트랙과 키워드가 유지됩니다. 입력 중인 값과 확정된 계획은 탭의 `sessionStorage`에 있는 `roadmate:demo:v2`에 구분해 저장합니다. 이전 버전의 `roadmate:demo:v1`이 있으면 계획 순서를 유지해 불러오고 새 키에 다시 저장합니다. 브라우저에서 저장을 차단하면 메모리에서만 동작하며 하단에 안내가 표시됩니다. 읽을 수 없는 이전 저장값이 있으면 지우지 않고 안내하며, **지금 계획으로 새로 저장**을 눌렀을 때만 바꿉니다.
+- 없는 주소에서는 404 안내가, 화면 오류가 나면 복구 화면이 표시됩니다. 두 화면 모두 내 로드맵으로 이동할 수 있습니다.
 - **내 정보 → 트랙 다시 선택하기**에서 순서를 바꿔도 과목, 비교과 활동, 이수 기록과 시간표의 표시 학기는 유지됩니다.
 - 빅데이터트랙의 컴퓨터프로그래밍 B0 안내와 트랙별 39학점은 시연 기준입니다. 실제 학사 규정과 학점 인정 기준은 확인이 필요합니다.
 - 실제 수강 신청, 로그인, 학사 시스템 연동과 기기 간 동기화는 지원하지 않습니다.
@@ -83,25 +84,25 @@ npm.cmd run dev
 
 React, TypeScript, Vite, React Router, Tailwind CSS와 Lucide React를 사용합니다. [03 UX 고도화](https://www.figma.com/design/vPxYj4eGU6bkTiYjGjE72t/?node-id=94-899)의 캠퍼스 일러스트와 로고를 사용합니다. Hahmlet, IBM Plex Sans KR과 Noto Sans KR은 Fontsource에서 로컬로 불러옵니다.
 
-| 위치                                                                                         | 역할                                                                  |
-| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [src/main.tsx](src/main.tsx) · [src/App.tsx](src/App.tsx)                                    | 앱 시작, BrowserRouter, 온보딩과 하단 5개 탭의 경로                   |
-| [src/pages/](src/pages/)                                                                     | 시작, 온보딩, 로드맵, 선배 탐색, 시간표, 이수 관리, 내 정보           |
-| [src/components/](src/components/)                                                           | 공통 레이아웃, 헤더, 하단 내비게이션, 하단 시트                       |
-| [src/styles.css](src/styles.css)                                                             | 색상, 서체, 공통 버튼, 반응형 레이아웃                                |
-| [src/usePlan.ts](src/usePlan.ts)                                                             | 화면 간 공유 상태와 탭 내 저장·복원                                   |
-| [src/viewHistory.ts](src/viewHistory.ts)                                                     | 뒤로 이동할 때 스크롤 위치와 비교 중 고른 수강 시점 복원              |
-| [src/data/onboarding.ts](src/data/onboarding.ts)                                             | 트랙과 키워드, 추천 이유, 질문 입력값 복원                            |
-| [src/data/plan.ts](src/data/plan.ts)                                                         | 임시 로드맵 생성·복원, 학기별 과목 배치와 학점 계산                   |
-| [src/data/roadmate.ts](src/data/roadmate.ts)                                                 | 시연 JSON에서 학기와 기본 배치 조회, 과목 ID 검색                     |
-| [src/data/seniors.demo.json](src/data/seniors.demo.json) · [seniors.ts](src/data/seniors.ts) | 선배 프로필과 활동, 학기별 자료 및 미개설 항목 조회                   |
-| [src/data/importPlan.ts](src/data/importPlan.ts)                                             | 선택 가능 여부, 중복 제외, 일괄 추가 및 학기 결정                     |
-| [src/data/planEdits.ts](src/data/planEdits.ts)                                               | 계획 편집, 직접 추가·이동·활동 작성, 우선순위와 실행 취소             |
-| [src/data/personalization.ts](src/data/personalization.ts)                                   | 개인 항목 모델, 과목 검색·필터, 담기 조건과 저장값 검증               |
-| [src/data/session.ts](src/data/session.ts)                                                   | 세션 v2 저장·검증과 v1 변환                                           |
-| [src/data/credits.ts](src/data/credits.ts)                                                   | 트랙별 이수·계획·예상 잔여와 시연 기준                                |
-| [tests/](tests/)                                                                             | 데이터 정합성, 생성·복원, 가져오기, 개인 항목 편집과 세션 변환 검증   |
-| [e2e/](e2e/)                                                                                 | 세 화면 크기의 온보딩·주요 경로·직접 편집·세션 변환 브라우저 시나리오 |
+| 위치                                                                                         | 역할                                                                   |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [src/main.tsx](src/main.tsx) · [src/App.tsx](src/App.tsx)                                    | 앱 시작, BrowserRouter, 온보딩과 하단 5개 탭의 경로                    |
+| [src/pages/](src/pages/)                                                                     | 시작, 온보딩, 로드맵, 선배 탐색, 시간표, 이수 관리, 내 정보            |
+| [src/components/](src/components/)                                                           | 공통 레이아웃, 헤더, 하단 내비게이션, 하단 시트, 오류 화면, 저장 안내  |
+| [src/styles.css](src/styles.css)                                                             | 색상, 서체, 공통 버튼, 반응형 레이아웃                                 |
+| [src/usePlan.ts](src/usePlan.ts)                                                             | 화면 간 공유 상태와 탭 내 저장·복원                                    |
+| [src/viewHistory.ts](src/viewHistory.ts)                                                     | 뒤로 이동할 때 스크롤 위치와 비교 중 고른 수강 시점 복원               |
+| [src/data/onboarding.ts](src/data/onboarding.ts)                                             | 트랙과 키워드, 추천 이유, 질문 입력값 복원                             |
+| [src/data/plan.ts](src/data/plan.ts)                                                         | 임시 로드맵 생성·복원, 학기별 과목 배치와 학점 계산                    |
+| [src/data/roadmate.ts](src/data/roadmate.ts)                                                 | 시연 JSON에서 학기와 기본 배치 조회, 과목 ID 검색                      |
+| [src/data/seniors.demo.json](src/data/seniors.demo.json) · [seniors.ts](src/data/seniors.ts) | 선배 프로필과 활동, 학기별 자료 및 미개설 항목 조회                    |
+| [src/data/importPlan.ts](src/data/importPlan.ts)                                             | 선택 가능 여부, 중복 제외, 일괄 추가 및 학기 결정                      |
+| [src/data/planEdits.ts](src/data/planEdits.ts)                                               | 계획 편집, 직접 추가·이동·활동 작성, 우선순위와 실행 취소              |
+| [src/data/personalization.ts](src/data/personalization.ts)                                   | 개인 항목 모델, 과목 검색·필터, 담기 조건과 저장값 검증                |
+| [src/data/session.ts](src/data/session.ts)                                                   | 세션 v2 저장·검증과 v1 변환                                            |
+| [src/data/credits.ts](src/data/credits.ts)                                                   | 트랙별 이수·계획·예상 잔여와 시연 기준                                 |
+| [tests/](tests/)                                                                             | 데이터 정합성, 생성·복원, 가져오기, 개인 항목 편집과 세션 변환 검증    |
+| [e2e/](e2e/)                                                                                 | 세 화면 크기의 온보딩·주요 경로·직접 편집·세션 변환·오류 처리 시나리오 |
 
 과목은 `courseId`로, 학기별 배치는 `placement.id`로 식별합니다. 데이터마이닝과 데이터베이스는 원본 학수번호가 모두 `V022003`이므로 별도 ID로 관리합니다. 실제 데이터 연동 전에 [시연 데이터](src/data/timetable.demo.json)에서 `verifyCode`가 켜진 두 과목의 학수번호를 확인하세요.
 

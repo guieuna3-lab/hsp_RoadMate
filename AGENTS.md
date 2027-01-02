@@ -20,12 +20,13 @@ hsp_RoadMate/
     ├── README.md, .nvmrc, package.json, package-lock.json
     ├── index.html, vite.config.ts, tsconfig.json, playwright.config.ts
     ├── eslint.config.js, .prettierrc.json, .prettierignore
-    ├── e2e/ (fixtures.ts, smoke.e2e.ts, personalization.e2e.ts)
+    ├── e2e/ (fixtures.ts, smoke.e2e.ts, personalization.e2e.ts, resilience.e2e.ts)
     ├── src/
     │   ├── main.tsx, App.tsx, usePlan.ts, viewHistory.ts, styles.css
     │   ├── assets/ (campus.jpg, roadmate.png, blueprint.svg)
     │   ├── components/
     │   │   ├── Layout.tsx, BottomSheet.tsx
+    │   │   ├── ErrorBoundary.tsx, StorageNotice.tsx
     │   │   ├── SeniorFrame.tsx
     │   │   └── SeniorProfile.tsx
     │   ├── data/
@@ -43,7 +44,7 @@ hsp_RoadMate/
     │       ├── ItemSheets.tsx, CoursePicker.tsx, CourseMove.tsx
     │       ├── CourseAction.tsx, ActivityEditor.tsx
     │       ├── CourseTiming.tsx, ImportResultPage.tsx
-    │       └── Student.tsx, CreditDetails.tsx
+    │       └── Student.tsx, CreditDetails.tsx, NotFound.tsx
     └── tests/
         ├── data.test.ts, importPlan.test.ts
         ├── plan.test.ts, planEdits.test.ts, credits.test.ts
@@ -75,6 +76,8 @@ hsp_RoadMate/
 | 시간표 `/timetable` | 내 시간표는 8학기 전환과 주간 그리드, 과목 상세와 시간 미정 안내를 제공한다. 선배 시간표는 2학년 1학기 예시로 단일 과목 담기와 전체 학기 선택 화면 연결을 지원한다. |
 | 이수 관리 `/credits` | 전공기초 2과목을 1학년 1·2학기에 등록·변경·해제한다. 트랙과 이수 구분별 기준·이수·계획·예상 잔여를 나눈다. 찾기·기록·상세와 PDF 미리보기를 연결한다. 실제 파일은 생성하지 않는다. |
 | 내 정보 `/profile` | 시연 학적과 트랙 순서를 확인하고 온보딩으로 돌아가 트랙을 다시 선택한다. |
+| 없는 주소 `*` · 화면 오류 | 없는 주소는 주소를 유지한 채 404 안내와 내 로드맵·처음 화면 이동을 제공한다. 화면을 그리다 오류가 나면 `ErrorBoundary`가 복구 화면을 보여 주고, 다른 화면으로 이동하면 다시 그린다. 저장 상태에 따라 새로고침 시 계획이 남는지 안내한다. |
+| 저장 상태 안내 | `StorageNotice`가 저장 차단, 읽을 수 없는 이전 저장값, 저장 실패를 구분해 하단 알림 영역에 표시한다. 닫은 안내는 같은 상태가 이어지는 동안 다시 띄우지 않는다. |
 
 온보딩 수정 후 320 × 568, 390 × 844, 430 × 932px에서 직접 선택·순서 변경, 관심 분야 추천, 선택 해제·뒤로 가기·새로고침을 확인한다. 단계 전환 시 질문 본문이 맨 위에서 열리는지 점검한다.
 
@@ -136,6 +139,7 @@ hsp_RoadMate/
 - **로드맵·선배 탐색** — 시연 40과목 밖의 실제 교과목 검색, 실제 선배 데이터 연동, 개설 정보·분반 갱신과 학년도별 규칙 적용. 직접 추가·학기 이동·활동 작성은 3차에서 시연 데이터 범위로 구현했다.
 - **이수 관리** — 실제 학사 기준 확인, 이수 가능 과목 확대와 선이수 조건 안내.
 - **연동과 확장** — 백엔드 API와 회원가입·로그인은 추후 연동한다. 시간 중복 감지는 확장 후보이며 AI 비교 분석과 실제 PDF 저장은 후순위다.
+- **성능** — 화면별 지연 로딩은 2027-01-02 측정 시 화면 코드가 gzip 44KB(전체 JS 약 127KB)로 이득이 작고, 첫 표시가 늦어지면 `App.tsx`의 스크롤 복원이 어긋날 수 있어 보류했다. 도입할 때는 스크롤 복원과 화면 파일 로드 실패 처리를 함께 설계한다.
 - **팀 협의 필요** — 실제 학사 기준과 적용 학년도, 트랙 간 중복 학점 인정, 학기별 개설·분반 식별자, 수업 시간 형식, API 요청·응답과 인증 방식은 팀 합의 후 반영한다.
 
 ## 데이터와 구현 원칙
@@ -150,7 +154,7 @@ hsp_RoadMate/
 - **이수와 계획** — 실제 이수는 `slotType === 'record'`인 교과목만 인정한다. 학적 학기가 바뀌어도 기존 계획을 이수로 바꾸지 않는다. 진행 막대는 이수부터 구분별 기준까지만 채우고, 표에는 실제 이수·계획 합계를 그대로 표시한다. 타임라인은 같은 학기에 있는 활동도 각각 표시한다.
 - **과목 식별** — `roadmate.ts`에서 과목 고유 ID인 `courseId`로 조회하고 `placement.id`로 학기별 배치를 구분한다. 학수번호가 같은 과목도 있으므로 중복 판정에는 `courseId`를 사용한다. 실제 데이터 연동 전 `verifyCode` 항목을 확인한다.
 - **임시 로드맵** — `plan.ts`의 `createPlan`은 선택한 두 트랙의 계획 배치 중 다음 학기부터 `initiallySelected`가 참인 항목을 사용한다. 새 세션의 기본 계획은 4과목 12학점이며 이수 학점은 0이다. 최초 생성 이후에는 트랙을 재확정해도 삭제된 과목을 다시 넣지 않는다. 비어 있는 계획도 보존한다. `buildSemesters`가 8학기 순서에 따라 상태, 트랙 순서별 과목, 학점을 계산한다. 관련 테스트는 `frontend/tests/plan.test.ts`에 있다.
-- **공유 상태** — `App.tsx`에서 한 번 호출하는 `usePlan()`을 통해 로드맵·시간표·이수 관리가 같은 상태를 참조한다. `data/session.ts`가 `sessionStorage`의 `roadmate:demo:v2`에 `version: 2`와 입력 중인 `draft`, 확정한 트랙·학적 학기·표시 학기·개인 항목을 저장한다. 우선순위 `priorityIds`, 목표 `goal`, 작업별 결과 `receipts`는 선택 필드다. 이전 `roadmate:demo:v1`은 읽기 전용으로 변환하며 `items`나 `activityIds`가 없어도 순서를 유지하고 출처는 `legacy`로 둔다. v2 값이 손상됐거나 다른 버전이면 일부만 복구하지 않고 덮어쓰지도 않는다. 질문 단계는 `/start`의 `step` 쿼리로 유지한다. 저장소 사용이 어려울 때는 메모리에서 동작한다.
+- **공유 상태** — `App.tsx`에서 한 번 호출하는 `usePlan()`을 통해 로드맵·시간표·이수 관리가 같은 상태를 참조한다. `data/session.ts`가 `sessionStorage`의 `roadmate:demo:v2`에 `version: 2`와 입력 중인 `draft`, 확정한 트랙·학적 학기·표시 학기·개인 항목을 저장한다. 우선순위 `priorityIds`, 목표 `goal`, 작업별 결과 `receipts`는 선택 필드다. 이전 `roadmate:demo:v1`은 읽기 전용으로 변환하며 `items`나 `activityIds`가 없어도 순서를 유지하고 출처는 `legacy`로 둔다. v2 값이 손상됐거나 다른 버전이면 일부만 복구하지 않고, 사용자가 '지금 계획으로 새로 저장'을 고를 때만 덮어쓴다. `usePlan`은 처음 열 때와 `commit`으로 바뀔 때마다 저장하고 결과를 `storage`(`saved`, `unreadable`, `failed`, `blocked`)로 알린다. 질문 단계는 `/start`의 `step` 쿼리로 유지한다. 저장소 사용이 어려울 때는 메모리에서 동작한다.
 - **학점 계산** — `plan.ts`의 배치 교체와 학점 합산 로직을 재사용한다. 여러 요일에 수업이 있어도 과목당 한 번만 계산한다. 이수 합계에는 `slotType`이 `record`인 배치만 포함하고 수강 예정 과목은 제외한다.
 - **학사 기준** — 시연 기준은 트랙별 전공기초 3학점, 전공필수 15학점, 전공선택 21학점으로 총 39학점이다. `data/credits.ts`의 시연 기준을 사용한다. 각 구분의 예상 잔여는 기준에서 이수와 계획을 뺀 값으로 0 미만은 0으로 처리한다. 빅데이터트랙 선택 시 표시되는 컴퓨터프로그래밍 B0 기준은 시연 안내용이며 실제 이수 여부를 판정하지 않는다. 이후 학사 기준과 선이수 규칙은 화면 및 시연 데이터와 분리해 관리하고 화면에 수치를 추가로 하드코딩하지 않는다.
 - **코드 구조** — 비즈니스 로직과 UI를 분리한다. TypeScript `strict`를 유지하고 타입을 명확히 정의한다. `@/`는 `frontend/src/`를 가리킨다. `any`와 과도한 추상화를 피한다.
