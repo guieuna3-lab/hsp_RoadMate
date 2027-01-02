@@ -244,7 +244,7 @@ test('저장한 개인 항목은 실제 과목·배치와 일치할 때만 복�
   for (const change of [{ term: '3-1' }, { id: 'other' }, { courseId: 'RM999' }]) {
     expect(tamper(scheduled, change).ids).not.toContain(scheduled)
   }
-  // 실제 이수 기록은 이수용 배치가 있어야만 인정한다.
+  // 이수 기록은 학적 학기 이후에 둘 수 없다. 시연 학적은 1학년 2학기다.
   expect(tamper(pending, { source: 'record' }).ids).not.toContain(pending)
   for (const change of [{ status: '보류' }, { name: ' ' }, { activityId: 'unknown' }]) {
     expect(tamper(activity, change).activityIds).toEqual([])

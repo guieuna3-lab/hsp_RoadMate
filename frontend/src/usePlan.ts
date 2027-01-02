@@ -3,14 +3,8 @@ import { restoreDraft, type Draft } from './data/onboarding'
 import { applyImport } from './data/importPlan'
 import * as edits from './data/planEdits'
 import { createPlan, defaultPlan, type Goal, type PlanState } from './data/plan'
-import { placements, studentTerm, type Placement } from './data/roadmate'
-import {
-  activityRows,
-  courseInPlan,
-  courseRows,
-  itemFromDemo,
-  type ActivityInput,
-} from './data/personalization'
+import { studentTerm } from './data/roadmate'
+import { activityRows, courseRows, type ActivityInput } from './data/personalization'
 import { readSession, saveSession, type SaveResult, type Session } from './data/session'
 
 // blocked: 브라우저가 sessionStorage 접근을 막아 이 탭의 메모리에서만 동작한다.
@@ -103,25 +97,6 @@ export function usePlan() {
   }
 
   // 기록 편집은 실제 이수용 배치만 허용하며 다른 개인 항목의 ID와 순서를 유지한다.
-  function assign(courseId: string, next: Pick<Placement, 'id'> | null) {
-    update((current) => {
-      const original = courseInPlan(current, courseId)
-      if (original?.slotType === 'plan' || (!next && !original)) return current
-      const target = placements.find(
-        (row) => row.id === next?.id && row.courseId === courseId && row.slotType === 'record',
-      )
-      if (next !== null && !target) return current
-      const ids = current.ids.filter((id) => id !== original?.id)
-      const items = { ...current.items }
-      if (original) delete items[original.id]
-      if (target) {
-        ids.push(target.id)
-        items[target.id] = itemFromDemo(target.id, 'record')!
-      }
-      return { ...(target ? edits.setCalendar(current, target.term) : current), ids, items }
-    })
-  }
-
   function importItems(seniorId: string, ids: string[], timingId?: string) {
     const key = crypto.getRandomValues(new Uint32Array(4)).join('-')
     update((current) => applyImport(current, seniorId, ids, key, timingId).plan)
@@ -155,7 +130,9 @@ export function usePlan() {
     studentTerm: plan.studentTerm,
     tracks: plan.tracks,
     term: plan.term,
-    assign,
+    // 이수 관리 전용. 계획 삭제는 removeItem으로 처리한다.
+    recordCourse: (courseId: string, term: string | null) =>
+      edit((current) => edits.recordCourse(current, courseId, term)),
   }
 }
 export type Plan = ReturnType<typeof usePlan>

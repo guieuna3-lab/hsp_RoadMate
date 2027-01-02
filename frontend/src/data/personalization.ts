@@ -79,12 +79,12 @@ export function courseRows(plan: PlanState): PlannedCourse[] {
     if (!item || !('courseId' in item)) return []
     const row = item.placementId ? byPlacement.get(item.placementId) : undefined
     const target = row?.courseId === item.courseId && row.term === item.term ? row : undefined
-    // 시간은 현재 배치에서만 읽는다. 미확정 항목에는 그리드 수업이 없다.
+    // 시간은 현재 배치에서만 읽는다. 미확정 항목과 시간 기록이 없는 이수에는 그리드 수업이 없다.
     return [
       {
         ...item,
         placementId: target?.id,
-        slotType: target?.slotType ?? 'plan',
+        slotType: item.source === 'record' ? 'record' : (target?.slotType ?? 'plan'),
         meetings: target?.meetings ?? [],
         gridLabel: target?.gridLabel ?? getCourse(item.courseId).name,
         colorIndex: target?.colorIndex ?? 0,
@@ -114,6 +114,13 @@ export function normalizeName(text: string) {
 type Filters = { query: string; track: string; category: string; offered: string }
 function matchesSemester(offered: string, semester: string) {
   return offered.split(',').some((value) => value.trim() === semester)
+}
+function offeredIn(offered: string, term: string) {
+  return matchesSemester(offered, term.split('-')[1] + '학기')
+}
+function termName(term: string) {
+  const [year, semester] = term.split('-')
+  return year + '학년 ' + semester + '학기'
 }
 export function filterCourses({ query, track, category, offered }: Filters) {
   const key = normalizeName(query)
@@ -158,13 +165,10 @@ export function courseEligibility(
   const existing = courseInPlan(plan, courseId)
   if (existing?.slotType === 'record') return blocked('이미 이수한 과목이에요.', existing)
   if (movingId && existing?.id !== movingId) return blocked('이동할 과목을 찾을 수 없어요.')
-  if (existing && !movingId) {
-    const [year, sem] = existing.term.split('-')
-    return blocked(year + '학년 ' + sem + '학기에 이미 담았어요.', existing)
-  }
+  if (existing && !movingId) return blocked(termName(existing.term) + '에 이미 담았어요.', existing)
   if (existing?.term === term) return blocked('현재 담긴 학기예요.', existing)
   if (!isUpcoming(plan, term)) return blocked('다음 학기부터 담을 수 있어요.')
-  if (!matchesSemester(course.offered, term.split('-')[1] + '학기'))
+  if (!offeredIn(course.offered, term))
     return blocked('개설 학기가 아니에요. 개설 가능 학기 · ' + course.offered)
   const placement = placements.find(
     (row) => row.term === term && row.courseId === courseId && row.slotType === 'plan',
@@ -177,8 +181,47 @@ export function courseEligibility(
   }
 }
 
+export type RecordEligibility = {
+  allowed: boolean
+  reason: string
+  placement?: Placement
+  existing?: PlannedCourse
+}
+
+// 이수 기록은 지난 학기와 이번 학기 중 개설 학기에만 둔다. 시간은 실제 이수 배치가 있을 때만 쓴다.
+// 수강 계획에 있는 과목은 계획에서 삭제한 뒤 기록해 중복 집계를 막는다.
+export function recordEligibility(
+  plan: PlanState,
+  courseId: string,
+  term: string,
+): RecordEligibility {
+  const course = courses.find((row) => row.id === courseId)
+  if (!course) return { allowed: false, reason: '과목 정보를 찾을 수 없어요.' }
+  const existing = courseInPlan(plan, courseId)
+  if (existing && existing.slotType !== 'record')
+    return {
+      allowed: false,
+      reason: termName(existing.term) + ' 수강 계획에 있어요. 계획에서 삭제한 뒤 기록해 주세요.',
+      existing,
+    }
+  const current = terms.indexOf(plan.studentTerm)
+  if (!terms.includes(term) || current < 0 || terms.indexOf(term) > current)
+    return { allowed: false, reason: '지난 학기와 이번 학기만 기록할 수 있어요.', existing }
+  if (!offeredIn(course.offered, term))
+    return {
+      allowed: false,
+      reason: '개설 학기가 아니에요. 개설 가능 학기 · ' + course.offered,
+      existing,
+    }
+  const placement = placements.find(
+    (row) => row.term === term && row.courseId === courseId && row.slotType === 'record',
+  )
+  return { allowed: true, reason: placement ? '' : '수업 시간 기록 없음', placement, existing }
+}
+
 // 저장한 개인 항목은 실제 과목과 배치의 일치 여부를 다시 확인한 뒤에만 사용한다.
-function validItem(value: unknown, id: string): value is PersonalItem {
+// 이수 기록은 학적 학기 이후에 둘 수 없다.
+function validItem(value: unknown, id: string, studentTerm?: string): value is PersonalItem {
   if (!value || typeof value !== 'object' || !('id' in value) || value.id !== id) return false
   const row = value as Record<string, unknown>
   if (
@@ -193,7 +236,13 @@ function validItem(value: unknown, id: string): value is PersonalItem {
       !['direct', 'initial', 'record', 'legacy', 'senior'].some((source) => source === row.source)
     )
       return false
-    if (row.placementId === undefined) return row.source !== 'record'
+    if (
+      row.source === 'record' &&
+      studentTerm !== undefined &&
+      terms.indexOf(row.term) > terms.indexOf(studentTerm)
+    )
+      return false
+    if (row.placementId === undefined) return true
     const placement =
       typeof row.placementId === 'string' ? byPlacement.get(row.placementId) : undefined
     return (
@@ -215,7 +264,12 @@ function validItem(value: unknown, id: string): value is PersonalItem {
   )
 }
 
-export function restoreEntries(value: unknown, ids: unknown[], activityIds: unknown) {
+export function restoreEntries(
+  value: unknown,
+  ids: unknown[],
+  activityIds: unknown,
+  studentTerm?: string,
+) {
   const items: Record<string, PersonalItem> = {}
   const restored: string[] = []
   const extras: string[] = []
@@ -228,7 +282,11 @@ export function restoreEntries(value: unknown, ids: unknown[], activityIds: unkn
         ? (value as Record<string, unknown>)[id]
         : undefined
     const row =
-      saved === undefined ? itemFromDemo(id, 'legacy') : validItem(saved, id) ? saved : undefined
+      saved === undefined
+        ? itemFromDemo(id, 'legacy')
+        : validItem(saved, id, studentTerm)
+          ? saved
+          : undefined
     if (!row) continue
     if ('courseId' in row) {
       if (knownCourses.has(row.courseId)) continue

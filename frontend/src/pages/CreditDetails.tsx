@@ -1,17 +1,19 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Search } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import blueprint from '../assets/blueprint.svg'
 import { TrackNotice } from '../components/SeniorFrame'
 import { earnedCredits, trackSummary, trackTarget } from '../data/credits'
+import { filterCourses, recordEligibility } from '../data/personalization'
 import { buildSemesters, termLabel } from '../data/plan'
-import { getCourse, placements, terms } from '../data/roadmate'
+import { courses, getCourse, terms } from '../data/roadmate'
 import type { Plan } from '../usePlan'
 import { CreditBar } from './Student'
 
-const records = placements.filter((item) => item.slotType === 'record')
-const recordCourses = [...new Set(records.map((row) => row.courseId))]
-const recordTerms = [...new Set(records.map((row) => row.term))]
+// 이수 기록은 지난 학기와 이번 학기에만 둘 수 있다.
+function recordTerms(studentTerm: string) {
+  return terms.slice(0, terms.indexOf(studentTerm) + 1)
+}
 
 type Props = { plan: Plan }
 
@@ -93,19 +95,18 @@ export function CreditSearch({ plan }: Props) {
   const back = useBack('/credits')
   const location = useLocation()
   const [params, setParams] = useSearchParams()
-  const course = params.get('course') ?? ''
+  const query = params.get('q') ?? ''
   const term = params.get('term') ?? ''
-  const available = recordTerms.filter(
-    (item) => terms.indexOf(item) <= terms.indexOf(plan.studentTerm),
-  )
-  const selectedCourse = recordCourses.includes(course) ? course : ''
+  const available = recordTerms(plan.studentTerm)
   const selectedTerm = available.includes(term) ? term : ''
   const selected = plan.selected.filter((item) => item.slotType === 'record')
-  const filtered = selected.filter(
-    (row) =>
-      (!selectedCourse || row.courseId === selectedCourse) &&
-      (!selectedTerm || row.term === selectedTerm),
-  )
+  const filtered = selected.filter((row) => !selectedTerm || row.term === selectedTerm)
+  const results = filterCourses({
+    query,
+    track: '',
+    category: '',
+    offered: selectedTerm ? selectedTerm.split('-')[1] + '학기' : '',
+  })
 
   function filter(key: string, id: string) {
     const next = new URLSearchParams(params)
@@ -130,18 +131,10 @@ export function CreditSearch({ plan }: Props) {
       }
     >
       <h1 className="page-title">이수 과목 찾기</h1>
-      <p className="mt-3 mb-3 text-sm text-sub">과목과 학기를 선택해 이수 기록을 확인하세요.</p>
-      <section className="rounded-[20px] bg-white px-4 py-3">
-        <h2 className="text-[15px] font-bold">과목별로 보기</h2>
-        <p className="mt-2 text-[13px] text-sub">아래 과목을 누르면 이수 기록을 볼 수 있어요.</p>
-        <CreditFilter
-          label="과목 필터"
-          items={recordCourses.map(getCourse)}
-          value={selectedCourse}
-          onChange={(id) => filter('course', id)}
-        />
-      </section>
-      <h2 className="mt-3 text-[15px] font-bold">학년·학기</h2>
+      <p className="mt-3 mb-3 text-sm text-sub">
+        학기를 고르고 들은 과목을 찾아 이수 기록을 관리하세요.
+      </p>
+      <h2 className="text-[15px] font-bold">학년·학기</h2>
       <CreditFilter
         label="학기 필터"
         items={available.map((id) => ({ id, name: termLabel(id) }))}
@@ -171,20 +164,76 @@ export function CreditSearch({ plan }: Props) {
       <section className="rounded-[20px] bg-white p-4">
         <h2 className="text-lg font-bold">교과목 추가</h2>
         <p className="my-3 text-[13px] text-sub">
-          시연에서는 1학년 전공기초 두 과목을 등록할 수 있어요.
+          지난 학기와 이번 학기에 들은 과목을 등록할 수 있어요.
+          {selectedTerm && ' ' + termLabel(selectedTerm) + '에 개설되는 과목만 보여요.'}
         </p>
-        {recordCourses.map((id) => {
-          const registered = selected.some((row) => row.courseId === id)
-          const query = selectedTerm && !registered ? '?term=' + selectedTerm : ''
+        <label className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 text-sub">
+          <Search size={19} aria-hidden />
+          <input
+            type="search"
+            aria-label="과목명 또는 학수번호"
+            placeholder="과목명 또는 학수번호"
+            enterKeyHint="search"
+            className="min-h-11 min-w-0 flex-1 text-base text-ink placeholder:text-muted"
+            value={query}
+            onChange={(event) => filter('q', event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+                event.currentTarget.blur()
+            }}
+          />
+        </label>
+        <p aria-live="polite" className="mt-3 text-sm font-bold">
+          시연 과목 {results.length}개
+        </p>
+        {!results.length && (
+          <p className="mt-2 text-sm text-sub">
+            검색 결과가 없어요. 과목명이나 학기를 바꿔 보세요.
+          </p>
+        )}
+        {results.map((course) => {
+          const existing = plan.selected.find((row) => row.courseId === course.id)
+          const recorded = existing?.slotType === 'record'
+          const detail =
+            course.track.replace('트랙', '') +
+            ' · ' +
+            course.category +
+            ' · ' +
+            course.credits +
+            '학점'
+          if (existing && !recorded)
+            return (
+              <div
+                key={course.id}
+                className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-soft px-3 py-2 text-sm text-sub"
+              >
+                <span>
+                  <strong className="block text-[15px] text-ink">{course.name}</strong>
+                  {detail}
+                </span>
+                <span className="shrink-0 text-right text-xs">
+                  {termLabel(existing.term)}
+                  <br />
+                  계획에 있음
+                </span>
+              </div>
+            )
           return (
             <Link
-              key={id}
-              to={'/credits/record/' + id + query}
-              className="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-soft px-3 text-[15px] font-bold"
+              key={course.id}
+              to={
+                '/credits/record/' +
+                course.id +
+                (selectedTerm && !recorded ? '?term=' + selectedTerm : '')
+              }
+              className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-soft px-3 py-2 text-sm text-sub"
             >
-              {getCourse(id).name}
-              <span className="shrink-0 text-sm font-medium text-deep">
-                {registered ? '등록됨 · 수정' : '＋ 추가'}
+              <span>
+                <strong className="block text-[15px] text-ink">{course.name}</strong>
+                {detail}
+              </span>
+              <span className="shrink-0 font-medium text-deep">
+                {recorded ? '등록됨 · 수정' : '＋ 추가'}
               </span>
             </Link>
           )
@@ -198,48 +247,91 @@ export function CreditRecord({ plan }: Props) {
   const { courseId } = useParams()
   const [params] = useSearchParams()
   const back = useBack('/credits/search')
-  const options = records.filter(
-    (row) =>
-      row.courseId === courseId && terms.indexOf(row.term) <= terms.indexOf(plan.studentTerm),
-  )
-  const current = plan.selected.find((row) => row.courseId === courseId)
   const [selection, setSelection] = useState<string>()
   const [deleting, setDeleting] = useState(false)
-  if (!courseId || !options.length || (current && current.slotType !== 'record'))
-    return <Navigate replace to="/credits/search" />
-  const choice = selection
-    ? options.find((row) => row.id === selection)
-    : (current ?? options.find((row) => row.term === params.get('term')) ?? options[0])
-  const course = getCourse(courseId)
+  const [error, setError] = useState('')
+  const course = courses.find((row) => row.id === courseId)
+  if (!course) return <Navigate replace to="/credits/search" />
+  const current = plan.selected.find((row) => row.courseId === course.id)
+  const options = recordTerms(plan.studentTerm).map((term) => ({
+    term,
+    ...recordEligibility(plan.state, course.id, term),
+  }))
+  const allowed = options.filter((row) => row.allowed).map((row) => row.term)
+  const requested = params.get('term')
+  const choice =
+    selection ??
+    (current?.slotType === 'record' ? current.term : undefined) ??
+    allowed.find((term) => term === requested) ??
+    allowed[0]
+
+  // 수강 계획에 있는 과목은 계획에서 먼저 삭제해야 이수로 기록할 수 있다.
+  if (current && current.slotType !== 'record')
+    return (
+      <CreditFrame
+        title="이수 과목 기록"
+        back={back}
+        footer={
+          <button className="primary" onClick={back}>
+            돌아가기
+          </button>
+        }
+      >
+        <h1 className="page-title">계획에 있는 과목이에요</h1>
+        <p className="mt-3 text-sm/[21px] text-sub">
+          {course.name}은 {termLabel(current.term)} 수강 계획에 있어요. 이수 기록으로 바꾸려면
+          학기별 계획에서 먼저 삭제해 주세요.
+        </p>
+        <Link
+          to={'/roadmap/semesters?term=' + current.term}
+          className="mt-4 flex min-h-11 items-center justify-center rounded-xl bg-pale text-sm font-bold text-brand"
+        >
+          학기별 계획으로 이동
+        </Link>
+      </CreditFrame>
+    )
+
   function save() {
-    if (!choice || choice.courseId !== course.id || choice.slotType !== 'record') return
-    plan.assign(course.id, choice)
-    back()
+    if (!course || !choice) return
+    const result = plan.recordCourse(course.id, choice)
+    if (result.ok) back()
+    else setError(result.error ?? '이수 기록을 저장하지 못했어요.')
   }
   function remove() {
-    if (!current || current.slotType !== 'record') return
-    plan.assign(course.id, null)
-    back()
+    if (!course) return
+    const result = plan.recordCourse(course.id, null)
+    if (result.ok) back()
+    else setError(result.error ?? '이수 기록을 삭제하지 못했어요.')
   }
   return (
     <CreditFrame
       title="이수 과목 기록"
       back={back}
       footer={
-        deleting ? (
-          <div className="flex gap-2">
-            <button className="primary flex-1 bg-soft text-sub" onClick={() => setDeleting(false)}>
-              취소
+        <>
+          {error && (
+            <p role="alert" className="mb-2 text-sm text-red">
+              {error}
+            </p>
+          )}
+          {deleting ? (
+            <div className="flex gap-2">
+              <button
+                className="primary flex-1 bg-soft text-sub"
+                onClick={() => setDeleting(false)}
+              >
+                취소
+              </button>
+              <button className="primary flex-1 bg-red" onClick={remove}>
+                삭제
+              </button>
+            </div>
+          ) : (
+            <button className="primary" disabled={!choice} onClick={save}>
+              이수 기록 저장
             </button>
-            <button className="primary flex-1 bg-red" onClick={remove}>
-              삭제
-            </button>
-          </div>
-        ) : (
-          <button className="primary" disabled={!choice} onClick={save}>
-            이수 기록 저장
-          </button>
-        )
+          )}
+        </>
       }
     >
       <h1 className="page-title">이수 과목 기록</h1>
@@ -253,16 +345,22 @@ export function CreditRecord({ plan }: Props) {
       </section>
       <section className="my-3 rounded-[20px] bg-white p-4">
         <h2 className="text-lg font-bold">이수 학기</h2>
-        <div className="mt-3 flex gap-2">
+        {!allowed.length && (
+          <p className="mt-2 text-sm text-sub">
+            지난 학기와 이번 학기 중 이 과목의 개설 학기({course.offered})가 없어요.
+          </p>
+        )}
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {options.map((row) => (
             <button
-              className="min-h-11 flex-1 rounded-xl bg-soft text-sm font-medium text-sub aria-pressed:bg-pale aria-pressed:text-brand"
-              key={row.id}
-              aria-pressed={row.id === choice?.id}
-              onClick={() => setSelection(row.id)}
-              disabled={deleting}
+              className="min-h-11 rounded-xl bg-soft px-2 py-1.5 text-sm font-medium text-sub aria-pressed:bg-pale aria-pressed:text-brand disabled:text-muted"
+              key={row.term}
+              aria-pressed={row.term === choice}
+              onClick={() => setSelection(row.term)}
+              disabled={deleting || !row.allowed}
             >
               {termLabel(row.term)}
+              {!row.allowed && <span className="block text-xs">개설 학기 아님</span>}
             </button>
           ))}
         </div>

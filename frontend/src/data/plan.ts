@@ -170,6 +170,7 @@ export function restorePlan(value: unknown): PlanState | undefined {
     'items' in value ? value.items : undefined,
     ids,
     'activityIds' in value ? value.activityIds : undefined,
+    studentTerm,
   )
   const plan: PlanState = { tracks: [...tracks], ids: entries.ids, term, studentTerm }
   if ('activityIds' in value) plan.activityIds = entries.activityIds
