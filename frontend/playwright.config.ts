@@ -27,7 +27,7 @@ export default defineConfig({
     { name: '430x932', use: { viewport: { width: 430, height: 932 } } },
   ],
   webServer: {
-    command: `npm run dev -- --port ${port} --strictPort`,
+    command: `npm run dev -- --port ${port} --strictPort --bypass-lock`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
