@@ -17,9 +17,11 @@ import {
 import {
   collegeFilters,
   demoTrackNote,
-  interests,
+  keywords as keywordOptions,
+  recommendCombos,
   toggleChoice,
   tracks,
+  type ComboScore,
   type Draft,
 } from '../data/onboarding'
 import { TermSheet } from '../components/TermSheet'
@@ -345,7 +347,7 @@ function Interests({
           </span>
         </div>
         <div className="grid grid-cols-3 gap-x-[7px] gap-y-2.5">
-          {Object.keys(interests).map((keyword) => {
+          {keywordOptions.map((keyword) => {
             const active = keywords.includes(keyword)
             return (
               <button
@@ -369,7 +371,7 @@ function Interests({
           <p className="mt-2 text-[15px]/[23px] text-sub">
             {full
               ? '3개를 모두 골랐어요. 다른 키워드를 고르려면 선택한 키워드를 다시 눌러 해제해 주세요.'
-              : '선택한 관심 분야가 두 트랙과 어떻게 이어지는지 보여드려요. 최대 3개까지 고를 수 있어요.'}
+              : '고른 키워드가 가장 많이 이어지는 두 트랙 조합을 찾아 드려요. 최대 3개까지 고를 수 있어요.'}
           </p>
         </aside>
       </div>
@@ -382,6 +384,73 @@ function Interests({
   )
 }
 
+function comboName(combo: ComboScore) {
+  return combo.tracks.join(' + ')
+}
+
+// 조합의 두 트랙에 실제로 연결된 키워드만 보여 주고, 연결이 없는 트랙은 없다고 적는다.
+function ComboMatches({ combo }: { combo: ComboScore }) {
+  return (
+    <dl className="space-y-2">
+      {combo.byTrack.map(({ track, matches }) => (
+        <div key={track}>
+          <dt className="flex justify-between gap-2 text-sm/[21px] font-bold">
+            {track + ' '}
+            <span className={matches.length ? 'text-brand' : 'text-muted'}>
+              {matches.length}개 연결
+            </span>
+          </dt>
+          {matches.length ? (
+            matches.map(({ keyword, reason }) => (
+              <dd key={keyword} className="text-sm/[21px] font-medium text-sub">
+                {keyword} → {reason}
+              </dd>
+            ))
+          ) : (
+            <dd className="text-sm/[21px] font-medium text-muted">
+              고른 키워드와 연결된 분야가 없어요
+            </dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function ComboHeading({ combo, note }: { combo: ComboScore; note: string }) {
+  return (
+    <div className="flex items-center gap-2.5 border-b border-line pb-2.5">
+      <Layers className="size-10 shrink-0 rounded-xl bg-pale p-[9px] text-brand" aria-hidden />
+      <div>
+        <h2 className="text-lg/[26px] font-bold">{comboName(combo)}</h2>
+        <p className="mt-1 text-[13px]/5 font-medium text-brand">
+          {note} · 연결 점수 {combo.score}점
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function PlayableCombo({
+  combo,
+  label,
+  note = label,
+}: {
+  combo: ComboScore
+  label: string
+  note?: string
+}) {
+  return (
+    <section
+      aria-label={label}
+      className="space-y-2.5 rounded-[22px] border-[1.5px] border-brand bg-white px-[18px] py-5"
+    >
+      <ComboHeading combo={combo} note={note} />
+      <ComboMatches combo={combo} />
+    </section>
+  )
+}
+
 function Recommendation({
   keywords,
   direct,
@@ -391,6 +460,9 @@ function Recommendation({
   direct: () => void
   onFinish: OnboardingProps['onFinish']
 }) {
+  const { best, playable, others } = recommendCombos(keywords)
+  // 두 트랙 모두 고른 키워드와 이어질 때만 다른 조합으로 권한다.
+  const suggestions = others.filter((combo) => combo.byTrack.every((row) => row.matches.length))
   return (
     <>
       <div className="question-body gap-3.5 pt-2 pb-5">
@@ -399,40 +471,57 @@ function Recommendation({
           <br />
           확인해 보세요
         </h1>
-        <section className="space-y-2.5 rounded-[22px] border-[1.5px] border-brand bg-white px-[18px] py-5">
-          <div className="flex items-center gap-2.5 border-b border-line pb-2.5">
-            <Layers
-              className="size-10 shrink-0 rounded-xl bg-pale p-[9px] text-brand"
-              aria-hidden
-            />
-            <div>
-              <h2 className="text-lg/[26px] font-bold">{demoTracks.join(' + ')}</h2>
-              <p className="mt-1 text-[13px]/5 font-medium text-brand">
-                선택 키워드 {keywords.length}개
+        {best.available ? (
+          <PlayableCombo combo={best} label="가장 잘 맞는 조합" />
+        ) : (
+          <>
+            {/* 문학문화콘텐츠는 과목 데이터가 없어 고를 수 없다. 버튼 없이 흐린 안내로만 보여 준다. */}
+            <section
+              aria-label="가장 잘 맞지만 시연 준비 중"
+              className="space-y-2.5 rounded-[22px] border-[1.5px] border-dashed border-line px-[18px] py-5"
+            >
+              <p className="pill w-fit bg-soft text-sub">가장 잘 맞지만 시연 준비 중</p>
+              <div className="space-y-2.5 opacity-60">
+                <ComboHeading combo={best} note="가장 잘 맞는 조합" />
+                <ComboMatches combo={best} />
+              </div>
+              <p className="text-[13px]/5 font-medium text-sub">
+                문학문화콘텐츠 과목 자료가 준비되면 고를 수 있어요.
               </p>
-            </div>
-          </div>
-          {keywords.map((word) => (
-            <p key={word} className="text-sm/[21px] font-medium text-sub">
-              {word} → {interests[word]}
-            </p>
-          ))}
-        </section>
-        <h2 className="text-lg/[26px] font-bold">이런 조합은 어때요?</h2>
-        <section className="space-y-2 rounded-[22px] bg-white p-[18px]">
-          <div>
-            <strong>지식정보문화 + 문학문화콘텐츠</strong>
-            <p className="mt-1 text-[13px]/5 font-medium text-muted">
-              도서관의 문화 프로그램을 기획하고 싶다면
-            </p>
-          </div>
-          <div className="border-t border-line pt-2">
-            <strong>빅데이터 + 문학문화콘텐츠</strong>
-            <p className="mt-1 text-[13px]/5 font-medium text-muted">
-              콘텐츠 이용 데이터를 분석하고 싶다면
-            </p>
-          </div>
-        </section>
+            </section>
+            <h2 className="mt-2 text-lg/[26px] font-bold">지금 체험할 수 있는 조합</h2>
+            <PlayableCombo
+              combo={playable}
+              label="지금 체험할 수 있는 조합"
+              note="이 조합으로 만들어요"
+            />
+          </>
+        )}
+        {suggestions.length > 0 && (
+          <>
+            <h2 className="text-lg/[26px] font-bold">이런 조합은 어때요?</h2>
+            <ul
+              aria-label="시연 준비 중인 조합"
+              className="divide-y divide-line border-y border-line"
+            >
+              {suggestions.map((combo) => (
+                <li key={comboName(combo)} className="py-2.5 opacity-60">
+                  <strong>{comboName(combo)}</strong>
+                  <p className="mt-0.5 text-[13px]/5 font-medium text-sub">
+                    {combo.score}점 ·{' '}
+                    {combo.byTrack
+                      .map(
+                        ({ track, matches }) =>
+                          track + '(' + matches.map((row) => row.keyword).join('·') + ')',
+                      )
+                      .join(' + ')}{' '}
+                    · 시연 준비 중
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
       <footer className="question-actions border-0 pb-6 compact:pb-3">
         <button className="mb-2 min-h-11 w-full text-[15px] font-bold text-sub" onClick={direct}>
