@@ -5,7 +5,7 @@ import { BottomSheet } from '../components/BottomSheet'
 import { Header } from '../components/Layout'
 import { TrackNotice } from '../components/SeniorFrame'
 import { TermSheet } from '../components/TermSheet'
-import { earnedCredits, trackSummary } from '../data/credits'
+import { earnedCredits, requiredCourses, trackSummary } from '../data/credits'
 import { termLabel } from '../data/plan'
 import type { Plan } from '../usePlan'
 
@@ -66,9 +66,11 @@ export function Progress({ plan }: Props) {
 function TrackTable({
   summary,
   index,
+  required,
 }: {
   summary: ReturnType<typeof trackSummary>[number]
   index: number
+  required: ReturnType<typeof requiredCourses>
 }) {
   const { track, earned, target, planned, remaining, rows } = summary
   const title = index + 1 + '트랙 · ' + track
@@ -119,6 +121,15 @@ function TrackTable({
           ))}
         </tbody>
       </table>
+      {required.courses.length > 0 && (
+        <Link
+          to="/credits/details"
+          aria-label={`${track} 남은 필수과목 ${required.remaining}개`}
+          className="mt-3 flex min-h-11 items-center justify-between rounded-xl bg-soft px-3 text-[15px] font-bold text-deep"
+        >
+          남은 필수과목 {required.remaining}개 <ChevronRight size={14} aria-hidden />
+        </Link>
+      )}
     </section>
   )
 }
@@ -157,7 +168,12 @@ export function Credits({ plan }: Props) {
         대표 로드맵 PDF 미리보기 <ChevronRight size={14} aria-hidden />
       </Link>
       {trackSummary(plan.tracks, plan.selected).map((summary, index) => (
-        <TrackTable key={summary.track} summary={summary} index={index} />
+        <TrackTable
+          key={summary.track}
+          summary={summary}
+          index={index}
+          required={requiredCourses(summary.track, plan.selected)}
+        />
       ))}
       <p className="my-3 text-[13px]/5 text-sub">
         ¹ 남음은 수강 계획대로 모두 이수했을 때 구분별로 더 필요한 학점이에요. 진행 막대는 구분별
