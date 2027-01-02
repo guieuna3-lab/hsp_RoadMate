@@ -133,6 +133,12 @@ export function filterCourses({ query, track, category, offered }: Filters) {
   )
 }
 
+// 과목 추가에서 미개설 안내는 검색어가 없거나 검색어가 그 과목명과 맞을 때만 보여 준다.
+export function matchingUnavailable(query: string) {
+  const key = normalizeName(query)
+  return unavailableCourses.filter((item) => !key || normalizeName(item.name).includes(key))
+}
+
 type Eligibility = {
   allowed: boolean
   reason: string

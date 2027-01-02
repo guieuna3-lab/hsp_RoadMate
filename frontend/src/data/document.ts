@@ -22,8 +22,8 @@ export function roadmapDocument(
     }))
     .filter((row) => row.upcoming || row.planned > 0 || row.activities.length > 0)
   return {
-    // 브라우저가 PDF 파일 이름으로 문서 제목을 쓴다. 예: 로드메이트_대표로드맵_1학년2학기
-    fileName: '로드메이트_대표로드맵_' + termLabel(plan.studentTerm).replace(/\s/g, ''),
+    // 브라우저가 PDF 파일 이름으로 문서 제목을 쓴다. 예: 청사진_대표로드맵_1학년2학기
+    fileName: '청사진_대표로드맵_' + termLabel(plan.studentTerm).replace(/\s/g, ''),
     basis: termLabel(plan.studentTerm),
     tracks: trackSummary(plan.tracks, selected).map(({ track, earned, planned, target }) => ({
       track,

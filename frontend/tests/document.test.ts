@@ -8,7 +8,7 @@ const build = (plan: PlanState) => roadmapDocument(plan, courseRows(plan), activ
 
 test('새 계획은 다음 학기부터 학기별 과목과 트랙별 계획 학점을 담는다', () => {
   const doc = build(defaultPlan)
-  expect(doc.fileName).toBe('로드메이트_대표로드맵_1학년2학기')
+  expect(doc.fileName).toBe('청사진_대표로드맵_1학년2학기')
   expect(doc.basis).toBe('1학년 2학기')
   expect(doc.semesters.map(({ term, planned }) => [term, planned])).toEqual([
     ['2-1', 3],
@@ -47,6 +47,6 @@ test('이수 기록은 실제 이수 학점에만 넣고 비교과 활동과 목
 
 test('학적 학기가 늦어지면 계획이 남은 지난 학기만 문서에 남긴다', () => {
   const doc = build(changeStudentTerm(defaultPlan, '4-2').plan)
-  expect(doc.fileName).toBe('로드메이트_대표로드맵_4학년2학기')
+  expect(doc.fileName).toBe('청사진_대표로드맵_4학년2학기')
   expect(doc.semesters.map((row) => row.term)).toEqual(['2-1', '2-2', '3-1'])
 })

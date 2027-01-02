@@ -382,6 +382,11 @@ function Interests({
   )
 }
 
+const futureCombos = [
+  { tracks: '지식정보문화 + 문학문화콘텐츠', reason: '도서관의 문화 프로그램을 기획하고 싶다면' },
+  { tracks: '빅데이터 + 문학문화콘텐츠', reason: '콘텐츠 이용 데이터를 분석하고 싶다면' },
+]
+
 function Recommendation({
   keywords,
   direct,
@@ -419,20 +424,15 @@ function Recommendation({
           ))}
         </section>
         <h2 className="text-lg/[26px] font-bold">이런 조합은 어때요?</h2>
-        <section className="space-y-2 rounded-[22px] bg-white p-[18px]">
-          <div>
-            <strong>지식정보문화 + 문학문화콘텐츠</strong>
-            <p className="mt-1 text-[13px]/5 font-medium text-muted">
-              도서관의 문화 프로그램을 기획하고 싶다면
-            </p>
-          </div>
-          <div className="border-t border-line pt-2">
-            <strong>빅데이터 + 문학문화콘텐츠</strong>
-            <p className="mt-1 text-[13px]/5 font-medium text-muted">
-              콘텐츠 이용 데이터를 분석하고 싶다면
-            </p>
-          </div>
-        </section>
+        {/* 문학문화콘텐츠 과목 데이터가 없어 고를 수 없다. 카드·버튼처럼 보이지 않게 흐린 목록으로 둔다. */}
+        <ul aria-label="시연 준비 중인 조합" className="divide-y divide-line border-y border-line">
+          {futureCombos.map(({ tracks, reason }) => (
+            <li key={tracks} className="py-2.5 opacity-60">
+              <strong>{tracks}</strong>
+              <p className="mt-0.5 text-[13px]/5 font-medium text-sub">{reason} · 시연 준비 중</p>
+            </li>
+          ))}
+        </ul>
       </div>
       <footer className="question-actions border-0 pb-6 compact:pb-3">
         <button className="mb-2 min-h-11 w-full text-[15px] font-bold text-sub" onClick={direct}>
