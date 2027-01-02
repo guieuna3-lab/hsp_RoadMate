@@ -4,12 +4,13 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Header } from '../components/Layout'
 import { MissingSenior } from '../components/SeniorFrame'
 import { importOptions } from '../data/importPlan'
+import type { PlannedCourse } from '../data/personalization'
 import { buildSemesters, credits, termLabel } from '../data/plan'
 import { getCourse, placements, terms } from '../data/roadmate'
 import type { Placement } from '../data/roadmate'
 import { getSenior, profiles, sameTracks } from '../data/seniors'
 import type { Plan } from '../usePlan'
-import { semesterLabels } from './roadmapItems'
+import { pendingLabel, semesterLabels } from './roadmapItems'
 
 const days = ['월', '화', '수', '목', '금']
 const colors = [
@@ -19,6 +20,8 @@ const colors = [
   'bg-cream text-orange',
   'bg-rose text-red',
 ]
+type TimetableCourse = Placement | PlannedCourse
+
 function minutesFromNine(time: string) {
   const [hour, minute] = time.split(':').map(Number)
   return (hour - 9) * 60 + minute
@@ -29,11 +32,12 @@ function Week({
   semester,
   onOpen,
 }: {
-  items: Placement[]
+  items: TimetableCourse[]
   semester: ReturnType<typeof buildSemesters>[number]
-  onOpen: (item: Placement) => void
+  onOpen: (item: TimetableCourse) => void
 }) {
-  const pending = items.filter((item) => !item.meetings.length)
+  const pending = items.filter(pendingLabel)
+  const scheduled = items.filter((item) => !pendingLabel(item))
   const { term, canRecord, isUpcoming } = semester
   return (
     <section
@@ -64,12 +68,12 @@ function Week({
             style={{ left: i * 20 + '%' }}
           />
         ))}
-        {items.flatMap((item) =>
+        {scheduled.flatMap((item) =>
           item.meetings.map(({ isoWeekday, start, end }) => (
             <button
               key={item.id + isoWeekday + start}
               className={
-                'z-1 m-px flex flex-col items-center justify-evenly rounded-lg text-[clamp(10px,3vw,11px)]/3.5 ' +
+                'z-1 m-px flex min-h-11 flex-col items-center justify-evenly rounded-lg text-[clamp(10px,3vw,11px)]/3.5 ' +
                 colors[item.colorIndex]
               }
               style={{
@@ -113,11 +117,11 @@ function Week({
           {pending.map((item) => (
             <button
               key={item.id}
-              className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-soft px-3 text-left text-sm font-medium"
+              className="flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-soft px-3 py-2 text-left text-sm font-medium"
               onClick={() => onOpen(item)}
             >
-              <span className="pill shrink-0 bg-cream text-orange">시간 미정</span>
-              {getCourse(item.courseId).name}
+              <span className="pill bg-cream text-orange">{pendingLabel(item)}</span>
+              <span>{getCourse(item.courseId).name}</span>
             </button>
           ))}
         </div>
@@ -130,7 +134,7 @@ export function Timetable({ plan }: { plan: Plan }) {
   const navigate = useNavigate()
   const { state } = useLocation()
   const [params, setParams] = useSearchParams()
-  const [detail, setDetail] = useState<Placement>()
+  const [detail, setDetail] = useState<TimetableCourse>()
   const dialog = useRef<HTMLDialogElement>(null)
   const senior = getSenior(params.get('senior'))
   if (params.has('senior') && !senior) return <MissingSenior />
@@ -144,6 +148,7 @@ export function Timetable({ plan }: { plan: Plan }) {
     ? placements.filter((row) => row.term === term && row.seniorIds.includes(senior.seniorId))
     : semester.items
   const course = detail && getCourse(detail.courseId)
+  const pending = detail && pendingLabel(detail)
   const option =
     senior &&
     detail &&
@@ -324,16 +329,21 @@ export function Timetable({ plan }: { plan: Plan }) {
             <div className="mt-5 mb-4 flex gap-3 rounded-2xl bg-soft p-[18px] text-[15px] font-bold">
               <Clock className="mt-1 shrink-0 text-sub" size={18} aria-hidden />
               <div className="space-y-3">
-                {!detail.meetings.length && <p>시간 미정</p>}
-                {detail.meetings.map(({ isoWeekday, start, end }) => (
-                  <p key={isoWeekday + start}>
-                    {days[isoWeekday - 1]}요일 <span className="ml-2">{start}</span> – {end}
-                  </p>
-                ))}
+                {pending ? (
+                  <p>{pending}</p>
+                ) : (
+                  detail.meetings.map(({ isoWeekday, start, end }) => (
+                    <p key={isoWeekday + start}>
+                      {days[isoWeekday - 1]}요일 <span className="ml-2">{start}</span> – {end}
+                    </p>
+                  ))
+                )}
               </div>
             </div>
             <p className="mb-7 text-xs text-sub">
-              시연용 시간이에요. 실제 분반과 시간은 수강편람에서 확인하세요.
+              {pending
+                ? '개설 여부와 수업 시간은 수강편람에서 확인하세요.'
+                : '시연용 시간이에요. 실제 분반과 시간은 수강편람에서 확인하세요.'}
             </p>
             {senior && (
               <button

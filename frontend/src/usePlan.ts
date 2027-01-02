@@ -1,83 +1,114 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { restoreDraft, type Draft } from './data/onboarding'
 import { applyImport } from './data/importPlan'
 import * as edits from './data/planEdits'
-import type { Goal } from './data/plan'
-import { resolveActivities } from './data/seniors'
-import { createPlan, defaultPlan, replaceCourse, restorePlan, type PlanState } from './data/plan'
-import { placements, studentTerm } from './data/roadmate'
-import type { Placement } from './data/roadmate'
+import { createPlan, defaultPlan, type Goal, type PlanState } from './data/plan'
+import { placements, studentTerm, type Placement } from './data/roadmate'
+import {
+  activityRows,
+  courseInPlan,
+  courseRows,
+  itemFromDemo,
+  type ActivityInput,
+} from './data/personalization'
+import { readSession, saveSession, type Session } from './data/session'
 
-const key = 'roadmate:demo:v1'
-
-type Session = { saved?: PlanState; draft: Draft }
-
-function readSession(): Session {
+function initialSession(): Session {
   try {
-    const value: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null')
-    const saved = restorePlan(value)
-    const draft = value && typeof value === 'object' && 'draft' in value ? value.draft : undefined
-    return { saved, draft: restoreDraft(draft, saved?.tracks) }
+    return readSession(sessionStorage)
   } catch {
-    // 저장소를 사용할 수 없는 브라우저에서는 메모리에서만 진행한다.
     return { draft: restoreDraft(undefined) }
   }
 }
 
+type Notice = { message: string; removed?: edits.RemovedItem; expires: number }
+
 export function usePlan() {
-  const [{ saved, draft }, setSession] = useState(readSession)
-  // 기존 탭으로 바로 들어온 경우에도 시연 화면을 열 수 있게 한다.
+  const [session, setSession] = useState(initialSession)
+  const latest = useRef(session)
+  const [notice, setNotice] = useState<Notice>()
+  const { saved, draft } = session
   const plan = saved ?? defaultPlan
 
   useEffect(() => {
     try {
-      // 이전 버전의 최상위 tracks, ids, term은 확정된 계획에만 사용한다.
-      sessionStorage.setItem(key, JSON.stringify({ ...saved, draft }))
+      saveSession(sessionStorage, session)
     } catch {
-      // 저장 실패 시에도 현재 화면의 수강 계획은 유지한다.
+      /* 저장소 접근을 차단한 브라우저는 이 탭의 메모리에서만 동작한다. */
     }
-  }, [saved, draft])
+  }, [session])
+  useEffect(() => {
+    if (!notice) return
+    const timeout = window.setTimeout(
+      () => setNotice(undefined),
+      Math.max(0, notice.expires - Date.now()),
+    )
+    return () => window.clearTimeout(timeout)
+  }, [notice])
 
-  function updateDraft(changes: Partial<Draft>) {
-    setSession((prev) => ({ ...prev, draft: { ...prev.draft, ...changes } }))
+  // 빠른 연속 입력도 직전 확정 결과에서 재검증하고 성공한 경우에만 화면을 전환한다.
+  function commit(next: Session) {
+    latest.current = next
+    setSession(next)
   }
-
+  function updateDraft(changes: Partial<Draft>) {
+    const prev = latest.current
+    commit({ ...prev, draft: { ...prev.draft, ...changes } })
+  }
   function confirmTracks(tracks: string[]) {
-    setSession((prev) => ({
+    const prev = latest.current
+    commit({
       saved: createPlan(tracks, prev.saved?.studentTerm ?? studentTerm, prev.saved),
       draft: { ...prev.draft, tracks, query: '', filter: '전체' },
-    }))
-  }
-
-  function update(change: (current: PlanState) => PlanState) {
-    setSession((prev) => {
-      const current = prev.saved ?? defaultPlan
-      const next = change(current)
-      return next === current ? prev : { ...prev, saved: next }
     })
   }
+  function update(change: (current: PlanState) => PlanState) {
+    const current = latest.current.saved ?? defaultPlan
+    const next = change(current)
+    if (next !== current) commit({ ...latest.current, saved: next })
+  }
+  function edit(change: (current: PlanState) => edits.EditResult) {
+    const result = change(latest.current.saved ?? defaultPlan)
+    if (result.ok) commit({ ...latest.current, saved: result.plan })
+    return result
+  }
 
-  // 이수 관리 화면 전용. 계획 삭제는 배치 ID를 명시해 removeItem으로 처리한다.
-  function assign(courseId: string, next: Placement | null) {
+  function removeItem(id: string) {
     update((current) => {
-      const original = placements.find(
-        (row) => current.ids.includes(row.id) && row.courseId === courseId,
-      )
+      const removed = edits.deletion(current, id)
+      if (!removed) return current
+      setNotice({ message: '계획에서 삭제했어요.', removed, expires: Date.now() + 5000 })
+      return edits.removeItem(current, id)
+    })
+  }
+  function undoDelete() {
+    const removed = notice?.removed
+    if (!removed || Date.now() >= notice.expires) return
+    const result = edit((current) => edits.restoreDeleted(current, removed))
+    setNotice({ message: result.error ?? '삭제한 항목을 복원했어요.', expires: Date.now() + 2200 })
+  }
+
+  // 기록 편집은 실제 이수용 배치만 허용하며 다른 개인 항목의 ID와 순서를 유지한다.
+  function assign(courseId: string, next: Pick<Placement, 'id'> | null) {
+    update((current) => {
+      const original = courseInPlan(current, courseId)
       if (original?.slotType === 'plan' || (!next && !original)) return current
-      if (
-        next &&
-        (next.courseId !== courseId || next.slotType !== 'record' || !placements.includes(next))
+      const target = placements.find(
+        (row) => row.id === next?.id && row.courseId === courseId && row.slotType === 'record',
       )
-        return current
-      return {
-        ...(next ? edits.setCalendar(current, next.term) : current),
-        ids: replaceCourse(current.ids, courseId, next),
+      if (next !== null && !target) return current
+      const ids = current.ids.filter((id) => id !== original?.id)
+      const items = { ...current.items }
+      if (original) delete items[original.id]
+      if (target) {
+        ids.push(target.id)
+        items[target.id] = itemFromDemo(target.id, 'record')!
       }
+      return { ...(target ? edits.setCalendar(current, target.term) : current), ids, items }
     })
   }
 
   function importItems(seniorId: string, ids: string[], timingId?: string) {
-    // 같은 탭의 방문 기록에서 각 반영 결과를 식별한다. 모바일 HTTP 시연에서도 동작한다.
     const key = crypto.getRandomValues(new Uint32Array(4)).join('-')
     update((current) => applyImport(current, seniorId, ids, key, timingId).plan)
     return key
@@ -85,11 +116,20 @@ export function usePlan() {
 
   return {
     state: plan,
-    activities: resolveActivities(plan.activityIds),
+    activities: activityRows(plan),
+    selected: courseRows(plan),
     importItems,
     undoImport: (key: string) => update((current) => edits.undoImport(current, key)),
     addItem: (id: string) => update((current) => edits.addItem(current, id)),
-    removeItem: (id: string) => update((current) => edits.removeItem(current, id)),
+    addCourses: (ids: string[], term: string, confirmed = false) =>
+      edit((current) => edits.addCourses(current, ids, term, confirmed)),
+    moveCourse: (id: string, term: string, confirmed = false) =>
+      edit((current) => edits.moveCourse(current, id, term, confirmed)),
+    saveActivity: (input: ActivityInput, id?: string, confirmed = false) =>
+      edit((current) => edits.saveActivity(current, input, id, confirmed)),
+    removeItem,
+    notice,
+    undoDelete,
     togglePriority: (id: string) => update((current) => edits.togglePriority(current, id)),
     saveGoal: (goal: Goal) => update((current) => ({ ...current, goal })),
     setTerm: (term: string) => update((current) => edits.setCalendar(current, term)),
@@ -99,9 +139,7 @@ export function usePlan() {
     studentTerm: plan.studentTerm,
     tracks: plan.tracks,
     term: plan.term,
-    selected: placements.filter((item) => plan.ids.includes(item.id)),
     assign,
   }
 }
-
 export type Plan = ReturnType<typeof usePlan>

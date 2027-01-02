@@ -1,7 +1,15 @@
 import { credits, type PlanState, type TermChange } from './plan'
 import { isUpcoming, rememberImport } from './planEdits'
 import { getCourse, placements, terms } from './roadmate'
-import { getSeniorTerms, resolveActivities } from './seniors'
+import { getSeniorTerms } from './seniors'
+import {
+  activityInPlan,
+  activityRows,
+  courseInPlan,
+  courseRows,
+  courseEligibility,
+  itemFromDemo,
+} from './personalization'
 
 export type ImportOption = {
   id: string
@@ -26,12 +34,6 @@ export type ImportResult = {
 
 // 화면과 확정 시점에 동일한 기준을 사용한다. 학기별 배치와 과목·활동 자체의 ID를 구분한다.
 export function importOptions(plan: PlanState, seniorId: string, timingId?: string) {
-  const existingCourses = new Map(
-    placements.filter((row) => plan.ids.includes(row.id)).map((row) => [row.courseId, row]),
-  )
-  const existingActivities = new Map(
-    resolveActivities(plan.activityIds).map((row) => [row.activityId, row.term]),
-  )
   const current = terms.indexOf(plan.studentTerm)
   const semesters = getSeniorTerms(seniorId).map(
     ({ term, courses, activities, unavailable }, index) => {
@@ -39,7 +41,7 @@ export function importOptions(plan: PlanState, seniorId: string, timingId?: stri
       const items: ImportOption[] = []
       for (const row of courses) {
         const course = getCourse(row.courseId)
-        const existing = existingCourses.get(row.courseId)
+        const { existing, allowed } = courseEligibility(plan, row.courseId, term)
         items.push({
           id: row.id,
           sourceId: row.courseId,
@@ -52,21 +54,24 @@ export function importOptions(plan: PlanState, seniorId: string, timingId?: stri
           status:
             past || row.slotType !== 'plan'
               ? 'past'
-              : existingCourses.has(row.courseId)
+              : existing
                 ? 'added'
-                : 'available',
+                : allowed
+                  ? 'available'
+                  : 'unavailable',
         })
       }
       for (const row of activities) {
+        const existing = activityInPlan(plan, row.activityId)
         items.push({
           id: row.id,
           sourceId: row.activityId,
           kind: 'activity',
-          existingTerm: existingActivities.get(row.activityId),
+          existingTerm: existing?.term,
           name: row.name,
           category: row.category,
           credits: 0,
-          status: past ? 'past' : existingActivities.has(row.activityId) ? 'added' : 'available',
+          status: past ? 'past' : existing ? 'added' : 'available',
         })
       }
       for (const row of unavailable) {
@@ -84,7 +89,7 @@ export function importOptions(plan: PlanState, seniorId: string, timingId?: stri
     },
   )
   // 수강 시점 비교에서 명시적으로 고른 실제 사례만 허용한다. 선배 원래 학기는 따로 표기한다.
-  if (timingId && !existingCourses.has('RM011')) {
+  if (timingId && !courseInPlan(plan, 'RM011')) {
     const target = timingOptions.find((row) => row.id === timingId && isUpcoming(plan, row.term))
     const from = semesters.find(({ items }) => items.some((item) => item.sourceId === 'RM011'))
     const to = semesters.find(({ term }) => term === target?.term)
@@ -135,8 +140,15 @@ export function applyImport(
   }
   if (!firstTerm) return { plan }
   const added = [...courses.values(), ...activities.values()]
+  const items = { ...plan.items }
+  for (const id of added) {
+    const item = itemFromDemo(id, 'senior', seniorId)
+    if (!item) return { plan }
+    items[id] = item
+  }
   const updated: PlanState = {
     ...plan,
+    items,
     ids: [...plan.ids, ...courses.values()],
     activityIds: [...(plan.activityIds ?? []), ...activities.values()],
     term: firstCourseTerm ?? plan.term,
@@ -165,11 +177,9 @@ export function applyImport(
 export function termTotal(plan: PlanState, term: string) {
   return {
     credits: credits(
-      placements.filter(
-        (row) => row.term === term && row.slotType === 'plan' && plan.ids.includes(row.id),
-      ),
+      courseRows(plan).filter((row) => row.term === term && row.slotType === 'plan'),
     ),
-    activities: resolveActivities(plan.activityIds).filter((row) => row.term === term).length,
+    activities: activityRows(plan).filter((row) => row.term === term).length,
   }
 }
 

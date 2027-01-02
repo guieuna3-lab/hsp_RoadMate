@@ -12,12 +12,13 @@ const tabs = [
   { path: '/profile', label: '내 정보', icon: CircleUserRound },
 ]
 
-export function Layout() {
+export function Layout({ feedback }: { feedback?: ReactNode }) {
   return (
     <div className="flex h-full flex-col bg-canvas">
       <main className="flex-1 overflow-auto px-5 pb-6 [scrollbar-width:none]">
         <Outlet />
       </main>
+      {feedback}
       <nav
         className="grid grid-cols-5 border-t border-line bg-canvas px-2 pt-[3px] pb-3"
         aria-label="주요 메뉴"

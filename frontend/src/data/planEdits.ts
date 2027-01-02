@@ -1,11 +1,22 @@
 import type { PlanState, Receipt } from './plan'
-import { placements, terms } from './roadmate'
-import { activities, resolveActivities } from './seniors'
+import { terms } from './roadmate'
+import {
+  activityCategories,
+  activityInPlan,
+  activityRows,
+  activityStatuses,
+  courseEligibility,
+  courseInPlan,
+  entry,
+  isUpcoming,
+  itemFromDemo,
+  normalizeName,
+  type ActivityInput,
+  type PersonalItem,
+  type PlannedActivity,
+} from './personalization'
 
-export function isUpcoming(plan: PlanState, term: string) {
-  const current = terms.indexOf(plan.studentTerm)
-  return current >= 0 && terms.indexOf(term) > current
-}
+export { isUpcoming } from './personalization'
 
 export function setCalendar(plan: PlanState, term: string): PlanState {
   if (!terms.includes(term)) return plan
@@ -20,57 +31,200 @@ export function rememberImport(plan: PlanState, receipt: Receipt): PlanState {
   return { ...plan, receipts: [...(plan.receipts ?? []), receipt] }
 }
 
-export function addItem(plan: PlanState, id: string): PlanState {
-  const course = placements.find((item) => item.id === id)
-  if (course) {
-    if (
-      course.slotType !== 'plan' ||
-      !isUpcoming(plan, course.term) ||
-      placements.some((row) => row.courseId === course.courseId && plan.ids.includes(row.id))
-    )
-      return plan
-    return { ...setCalendar(plan, course.term), ids: [...plan.ids, id] }
+export type EditResult = { ok: boolean; error?: string; duplicate?: boolean; plan: PlanState }
+function fail(plan: PlanState, error: string, duplicate = false): EditResult {
+  return { ok: false, error, duplicate, plan }
+}
+function success(plan: PlanState): EditResult {
+  return { ok: true, plan }
+}
+
+function nextId() {
+  return 'item-' + crypto.getRandomValues(new Uint32Array(4)).join('-')
+}
+
+// 한 번 직접 고친 항목은 원래 선배의 출처만 유지하고 일괄 취소 대상에서는 뺀다.
+function detach(plan: PlanState, ids: Set<string>) {
+  return plan.receipts?.map((receipt) => ({
+    ...receipt,
+    active: receipt.active.filter((id) => !ids.has(id)),
+  }))
+}
+
+function updateEntry(plan: PlanState, item: PersonalItem): PlanState {
+  return {
+    ...plan,
+    items: { ...plan.items, [item.id]: item },
+    receipts: detach(plan, new Set([item.id])),
   }
-  const activity = activities.find((item) => item.id === id)
+}
+
+export function addCourses(
+  plan: PlanState,
+  courseIds: string[],
+  term: string,
+  confirmed = false,
+): EditResult {
+  if (!courseIds.length) return fail(plan, '과목을 선택해 주세요.')
+  const items = { ...plan.items }
+  const ids = [...plan.ids]
+  for (const courseId of new Set(courseIds)) {
+    const check = courseEligibility(plan, courseId, term)
+    if (!check.allowed || (check.needsConfirmation && !confirmed)) return fail(plan, check.reason)
+    const id = nextId()
+    items[id] = { id, courseId, term, placementId: check.placement?.id, source: 'direct' }
+    ids.push(id)
+  }
+  return success({ ...setCalendar(plan, term), items, ids })
+}
+
+export function moveCourse(
+  plan: PlanState,
+  id: string,
+  term: string,
+  confirmed = false,
+): EditResult {
+  const original = entry(plan, id)
+  if (!original || !('courseId' in original) || !plan.ids.includes(id))
+    return fail(plan, '과목을 찾을 수 없어요.')
+  const check = courseEligibility(plan, original.courseId, term, id)
+  if (!check.allowed || (check.needsConfirmation && !confirmed)) return fail(plan, check.reason)
+  const next = updateEntry(plan, { ...original, term, placementId: check.placement?.id })
+  return success(setCalendar(next, term))
+}
+
+export function saveActivity(
+  plan: PlanState,
+  input: ActivityInput,
+  itemId?: string,
+  confirmedDuplicate = false,
+): EditResult {
+  const name = input.name.trim()
+  if (!name) return fail(plan, '활동명을 입력해 주세요.')
   if (
-    !activity ||
-    !isUpcoming(plan, activity.term) ||
-    resolveActivities(plan.activityIds).some((row) => row.activityId === activity.activityId)
+    !terms.includes(input.term) ||
+    !activityCategories.includes(input.category) ||
+    !activityStatuses.includes(input.status)
   )
-    return plan
-  return { ...plan, activityIds: [...(plan.activityIds ?? []), id] }
+    return fail(plan, '활동 유형, 학기와 상태를 확인해 주세요.')
+  const rows = activityRows(plan)
+  const current = rows.find((row) => row.id === itemId)
+  if (itemId && !current) return fail(plan, '활동을 찾을 수 없어요.')
+  if (
+    !confirmedDuplicate &&
+    normalizeName(name) !== normalizeName(current?.name ?? '') &&
+    rows.some((row) => row.id !== itemId && normalizeName(row.name) === normalizeName(name))
+  )
+    return fail(plan, '같은 이름의 활동이 있어요. 별도의 활동으로 저장할까요?', true)
+  const id = current?.id ?? nextId()
+  const item: PlannedActivity = {
+    id,
+    name,
+    term: input.term,
+    category: input.category,
+    status: input.status,
+    memo: input.memo.trim(),
+    source: current?.source ?? 'direct',
+    seniorId: current?.seniorId,
+    activityId: current?.activityId,
+  }
+  const saved = updateEntry(plan, item)
+  return success(current ? saved : { ...saved, activityIds: [...(plan.activityIds ?? []), id] })
+}
+
+export function addItem(plan: PlanState, id: string): PlanState {
+  const item = itemFromDemo(id, 'direct')
+  if (!item || !isUpcoming(plan, item.term)) return plan
+  if ('courseId' in item) {
+    const check = courseEligibility(plan, item.courseId, item.term)
+    if (!check.allowed || check.placement?.id !== id) return plan
+    return {
+      ...setCalendar(plan, item.term),
+      ids: [...plan.ids, id],
+      items: { ...plan.items, [id]: item },
+    }
+  }
+  if (!item.activityId || activityInPlan(plan, item.activityId)) return plan
+  return {
+    ...plan,
+    activityIds: [...(plan.activityIds ?? []), id],
+    items: { ...plan.items, [id]: item },
+  }
 }
 
 function editable(plan: PlanState, id: string) {
+  const item = entry(plan, id)
   return (
-    (plan.ids.includes(id) &&
-      placements.some((item) => item.id === id && item.slotType === 'plan')) ||
-    plan.activityIds?.includes(id)
+    !!item &&
+    item.source !== 'record' &&
+    (plan.ids.includes(id) || !!plan.activityIds?.includes(id))
   )
 }
 
 export function togglePriority(plan: PlanState, id: string): PlanState {
   if (!editable(plan, id)) return plan
   const ids = plan.priorityIds ?? []
-  return { ...plan, priorityIds: ids.includes(id) ? ids.filter((v) => v !== id) : [id, ...ids] }
+  return {
+    ...plan,
+    priorityIds: ids.includes(id) ? ids.filter((v) => v !== id) : [id, ...ids],
+    receipts: detach(plan, new Set([id])),
+  }
 }
 
-// 삭제한 배치의 소속도 해제해, 같은 항목을 다시 담아도 이전 결과의 취소 대상이 되지 않게 한다.
 function remove(plan: PlanState, requested: string[]): PlanState {
   const ids = new Set(requested.filter((id) => editable(plan, id)))
   if (!ids.size) return plan
   const keep = (id: string) => !ids.has(id)
+  const items = { ...plan.items }
+  ids.forEach((id) => delete items[id])
   return {
     ...plan,
+    items,
     ids: plan.ids.filter(keep),
     activityIds: plan.activityIds?.filter(keep),
     priorityIds: plan.priorityIds?.filter(keep),
-    receipts: plan.receipts?.map((row) => ({ ...row, active: row.active.filter(keep) })),
+    receipts: detach(plan, ids),
   }
 }
 
 export function removeItem(plan: PlanState, id: string) {
   return remove(plan, [id])
+}
+
+export type RemovedItem = { item: PersonalItem; index: number; priority: number }
+
+export function deletion(plan: PlanState, id: string): RemovedItem | undefined {
+  const item = entry(plan, id)
+  if (!item || !editable(plan, id)) return
+  return {
+    item,
+    index: ('courseId' in item ? plan.ids : (plan.activityIds ?? [])).indexOf(id),
+    priority: plan.priorityIds?.indexOf(id) ?? -1,
+  }
+}
+
+export function restoreDeleted(plan: PlanState, deleted: RemovedItem): EditResult {
+  const { item, index, priority } = deleted
+  const course = 'courseId' in item
+  if (
+    item.source === 'record' ||
+    plan.ids.includes(item.id) ||
+    plan.activityIds?.includes(item.id) ||
+    (course
+      ? courseInPlan(plan, item.courseId)
+      : item.activityId && activityInPlan(plan, item.activityId))
+  )
+    return fail(plan, '이미 담긴 항목이라 복원하지 않았어요.')
+  const restored = updateEntry(plan, item)
+  const ids = [...(course ? plan.ids : (plan.activityIds ?? []))]
+  ids.splice(index, 0, item.id)
+  if (course) restored.ids = ids
+  else restored.activityIds = ids
+  if (priority >= 0) {
+    restored.priorityIds = [...(plan.priorityIds ?? [])]
+    restored.priorityIds.splice(priority, 0, item.id)
+  }
+  return success(restored)
 }
 
 export function undoImport(plan: PlanState, key: string): PlanState {

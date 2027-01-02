@@ -1,5 +1,7 @@
 import { getCourse, type Placement } from './roadmate'
 
+type CreditRow = Pick<Placement, 'courseId' | 'slotType'>
+
 // 공모전 시연 기준이다. 실제 학년도별 졸업 요건은 별도 확인이 필요하다.
 export const demoRequirements = [
   { category: '전공기초', target: 3 },
@@ -9,22 +11,22 @@ export const demoRequirements = [
 export const trackTarget = demoRequirements.reduce((total, row) => total + row.target, 0)
 
 // 분반·요일·학수번호와 무관하게 과목당 한 번만 세고, 이수 기록을 우선한다.
-function byCourse(selected: Placement[]) {
-  const distinct = new Map<string, Placement>()
+function byCourse(selected: CreditRow[]) {
+  const distinct = new Map<string, CreditRow>()
   for (const row of selected) {
     if (row.slotType === 'record' || !distinct.has(row.courseId)) distinct.set(row.courseId, row)
   }
   return Array.from(distinct.values())
 }
 
-export function earnedCredits(selected: Placement[]) {
+export function earnedCredits(selected: CreditRow[]) {
   return byCourse(selected).reduce(
     (total, row) => (row.slotType === 'record' ? total + getCourse(row.courseId).credits : total),
     0,
   )
 }
 
-export function trackSummary(tracks: string[], selected: Placement[]) {
+export function trackSummary(tracks: string[], selected: CreditRow[]) {
   const courses = byCourse(selected).map(({ courseId, slotType }) => ({
     ...getCourse(courseId),
     slotType,

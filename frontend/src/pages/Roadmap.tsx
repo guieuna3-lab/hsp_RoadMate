@@ -6,6 +6,7 @@ import { termLabel } from '../data/plan'
 import { getCourse } from '../data/roadmate'
 import { getSenior, sameTracks } from '../data/seniors'
 import type { Plan } from '../usePlan'
+import { AddButton, ItemButton } from './ItemSheets'
 import { roadmapTerms, semesterLabels } from './roadmapItems'
 
 export function Roadmap({ plan }: { plan: Plan }) {
@@ -58,21 +59,21 @@ function NextSemester({ plan }: { plan: Plan }) {
                 to={'/roadmap/manage?term=' + next.term}
                 state={{ from: 'roadmap' }}
               >
-                + 추가·편집
+                추가·편집
               </Link>
             </div>
             {!planned.length && (
               <p className="py-4 text-sm text-sub">다음 학기에 담은 과목이나 활동이 없어요.</p>
             )}
-            {planned.map(({ id, name, course, category }) => {
+            {planned.map((item) => {
+              const { id, name, course, category } = item
               const Icon = course ? Layers : GraduationCap
-              const timing = course?.id === 'RM011'
               return (
-                <Link
+                <ItemButton
                   key={id}
-                  to={timing ? '/courses/RM011' : '/roadmap/semesters?term=' + next.term}
-                  state={{ from: 'roadmap' }}
-                  className="flex min-h-[72px] items-center gap-3 py-2"
+                  plan={plan}
+                  item={item}
+                  className="flex min-h-[72px] w-full items-center gap-3 py-2"
                 >
                   <Icon
                     className={
@@ -83,7 +84,7 @@ function NextSemester({ plan }: { plan: Plan }) {
                     strokeWidth={1.8}
                     aria-hidden
                   />
-                  <div className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1">
                     <strong
                       className={
                         'flex items-center gap-1 text-[17px]/6 ' + (!course ? 'text-purple' : '')
@@ -98,22 +99,28 @@ function NextSemester({ plan }: { plan: Plan }) {
                       )}
                       {name}
                     </strong>
-                    <p className="mt-0.5 text-[13px]/5 font-medium text-sub">
+                    <span className="mt-0.5 block text-[13px]/5 font-medium text-sub">
                       {course
                         ? course.track.replace('트랙', '') + ' · ' + category
-                        : category + ' · 학점 제외'}
-                    </p>
-                  </div>
+                        : category + (item.status ? ' · ' + item.status : '') + ' · 학점 제외'}
+                    </span>
+                  </span>
                   <strong className={'text-sm ' + (!course ? 'text-purple' : '')}>
                     {course ? course.credits + '학점' : '활동'}
                   </strong>
-                  {timing && <ChevronRight size={16} aria-hidden />}
-                </Link>
+                  <ChevronRight size={16} aria-hidden />
+                </ItemButton>
               )
             })}
+            <div className="my-2">
+              <AddButton plan={plan} term={next.term} />
+            </div>
           </>
         ) : (
-          <h1 className="page-title mb-4">학기별 계획</h1>
+          <>
+            <h1 className="page-title mb-4">학기별 계획</h1>
+            <AddButton plan={plan} term={plan.studentTerm} />
+          </>
         )}
         <Link
           to="/roadmap/semesters"

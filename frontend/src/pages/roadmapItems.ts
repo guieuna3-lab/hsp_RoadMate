@@ -1,10 +1,15 @@
 import { buildSemesters } from '../data/plan'
-import { isUpcoming } from '../data/planEdits'
+import { isUpcoming, type PlannedCourse } from '../data/personalization'
 import { getCourse, placements, type Placement } from '../data/roadmate'
 import { activities, type ActivityPlacement } from '../data/seniors'
 import type { Plan } from '../usePlan'
 
-function toItem(row: Placement | ActivityPlacement) {
+type CourseRow = Pick<Placement, 'id' | 'term' | 'courseId' | 'slotType'>
+type ActivityRow = Pick<ActivityPlacement, 'id' | 'term' | 'name' | 'category'> & {
+  status?: string
+}
+
+function toItem(row: CourseRow | ActivityRow) {
   if ('courseId' in row) {
     const course = getCourse(row.courseId)
     return {
@@ -21,12 +26,28 @@ function toItem(row: Placement | ActivityPlacement) {
     term: row.term,
     name: row.name,
     category: row.category,
+    status: row.status,
     course: undefined,
     isRecord: false,
   }
 }
 
 export type RoadmapItem = ReturnType<typeof toItem>
+
+// 실제 배치가 없는 계획에 같은 과목의 다른 학기 시간을 가져오지 않는다.
+export function pendingLabel(row: Placement | PlannedCourse) {
+  if ('source' in row && !row.placementId) return '개설 미확정 · 시간 미정'
+  return row.meetings.length ? null : '시간 미정'
+}
+
+export function meetingLabels(row: PlannedCourse) {
+  const pending = pendingLabel(row)
+  if (pending) return [pending]
+  return row.meetings.map(
+    ({ isoWeekday, start, end }) =>
+      '일월화수목금토'[isoWeekday % 7] + '요일 ' + start + ' – ' + end,
+  )
+}
 
 // 이수와 계획이 섞인 학기도 두 상태를 나눠 보여준다. 빈 학기에는 해당 학기의 기본 지표만 표시한다.
 export function semesterLabels({
