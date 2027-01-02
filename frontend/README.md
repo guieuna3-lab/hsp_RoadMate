@@ -83,24 +83,25 @@ npm.cmd run dev
 
 React, TypeScript, Vite, React Router, Tailwind CSS와 Lucide React를 사용합니다. [03 UX 고도화](https://www.figma.com/design/vPxYj4eGU6bkTiYjGjE72t/?node-id=94-899)의 캠퍼스 일러스트와 로고를 사용합니다. Hahmlet, IBM Plex Sans KR과 Noto Sans KR은 Fontsource에서 로컬로 불러옵니다.
 
-| 위치                                                                                         | 역할                                                                |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [src/main.tsx](src/main.tsx) · [src/App.tsx](src/App.tsx)                                    | 앱 시작, BrowserRouter, 온보딩과 하단 5개 탭의 경로                 |
-| [src/pages/](src/pages/)                                                                     | 시작, 온보딩, 로드맵, 선배 탐색, 시간표, 이수 관리, 내 정보         |
-| [src/components/](src/components/)                                                           | 공통 레이아웃, 헤더, 하단 내비게이션, 하단 시트                     |
-| [src/styles.css](src/styles.css)                                                             | 색상, 서체, 공통 버튼, 반응형 레이아웃                              |
-| [src/usePlan.ts](src/usePlan.ts)                                                             | 화면 간 공유 상태와 탭 내 저장·복원                                 |
-| [src/viewHistory.ts](src/viewHistory.ts)                                                     | 뒤로 이동할 때 스크롤 위치와 비교 중 고른 수강 시점 복원            |
-| [src/data/onboarding.ts](src/data/onboarding.ts)                                             | 트랙과 키워드, 추천 이유, 질문 입력값 복원                          |
-| [src/data/plan.ts](src/data/plan.ts)                                                         | 임시 로드맵 생성·복원, 학기별 과목 배치와 학점 계산                 |
-| [src/data/roadmate.ts](src/data/roadmate.ts)                                                 | 시연 JSON에서 학기와 기본 배치 조회, 과목 ID 검색                   |
-| [src/data/seniors.demo.json](src/data/seniors.demo.json) · [seniors.ts](src/data/seniors.ts) | 선배 프로필과 활동, 학기별 자료 및 미개설 항목 조회                 |
-| [src/data/importPlan.ts](src/data/importPlan.ts)                                             | 선택 가능 여부, 중복 제외, 일괄 추가 및 학기 결정                   |
-| [src/data/planEdits.ts](src/data/planEdits.ts)                                               | 계획 편집, 직접 추가·이동·활동 작성, 우선순위와 실행 취소           |
-| [src/data/personalization.ts](src/data/personalization.ts)                                   | 개인 항목 모델, 과목 검색·필터, 담기 조건과 저장값 검증             |
-| [src/data/session.ts](src/data/session.ts)                                                   | 세션 v2 저장·검증과 v1 변환                                         |
-| [src/data/credits.ts](src/data/credits.ts)                                                   | 트랙별 이수·계획·예상 잔여와 시연 기준                              |
-| [tests/](tests/)                                                                             | 데이터 정합성, 생성·복원, 가져오기, 개인 항목 편집과 세션 변환 검증 |
+| 위치                                                                                         | 역할                                                                  |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [src/main.tsx](src/main.tsx) · [src/App.tsx](src/App.tsx)                                    | 앱 시작, BrowserRouter, 온보딩과 하단 5개 탭의 경로                   |
+| [src/pages/](src/pages/)                                                                     | 시작, 온보딩, 로드맵, 선배 탐색, 시간표, 이수 관리, 내 정보           |
+| [src/components/](src/components/)                                                           | 공통 레이아웃, 헤더, 하단 내비게이션, 하단 시트                       |
+| [src/styles.css](src/styles.css)                                                             | 색상, 서체, 공통 버튼, 반응형 레이아웃                                |
+| [src/usePlan.ts](src/usePlan.ts)                                                             | 화면 간 공유 상태와 탭 내 저장·복원                                   |
+| [src/viewHistory.ts](src/viewHistory.ts)                                                     | 뒤로 이동할 때 스크롤 위치와 비교 중 고른 수강 시점 복원              |
+| [src/data/onboarding.ts](src/data/onboarding.ts)                                             | 트랙과 키워드, 추천 이유, 질문 입력값 복원                            |
+| [src/data/plan.ts](src/data/plan.ts)                                                         | 임시 로드맵 생성·복원, 학기별 과목 배치와 학점 계산                   |
+| [src/data/roadmate.ts](src/data/roadmate.ts)                                                 | 시연 JSON에서 학기와 기본 배치 조회, 과목 ID 검색                     |
+| [src/data/seniors.demo.json](src/data/seniors.demo.json) · [seniors.ts](src/data/seniors.ts) | 선배 프로필과 활동, 학기별 자료 및 미개설 항목 조회                   |
+| [src/data/importPlan.ts](src/data/importPlan.ts)                                             | 선택 가능 여부, 중복 제외, 일괄 추가 및 학기 결정                     |
+| [src/data/planEdits.ts](src/data/planEdits.ts)                                               | 계획 편집, 직접 추가·이동·활동 작성, 우선순위와 실행 취소             |
+| [src/data/personalization.ts](src/data/personalization.ts)                                   | 개인 항목 모델, 과목 검색·필터, 담기 조건과 저장값 검증               |
+| [src/data/session.ts](src/data/session.ts)                                                   | 세션 v2 저장·검증과 v1 변환                                           |
+| [src/data/credits.ts](src/data/credits.ts)                                                   | 트랙별 이수·계획·예상 잔여와 시연 기준                                |
+| [tests/](tests/)                                                                             | 데이터 정합성, 생성·복원, 가져오기, 개인 항목 편집과 세션 변환 검증   |
+| [e2e/](e2e/)                                                                                 | 세 화면 크기의 온보딩·주요 경로·직접 편집·세션 변환 브라우저 시나리오 |
 
 과목은 `courseId`로, 학기별 배치는 `placement.id`로 식별합니다. 데이터마이닝과 데이터베이스는 원본 학수번호가 모두 `V022003`이므로 별도 ID로 관리합니다. 실제 데이터 연동 전에 [시연 데이터](src/data/timetable.demo.json)에서 `verifyCode`가 켜진 두 과목의 학수번호를 확인하세요.
 
@@ -117,5 +118,8 @@ React, TypeScript, Vite, React Router, Tailwind CSS와 Lucide React를 사용합
 | `npm.cmd run typecheck`    | TypeScript 타입 검사                 |
 | `npm.cmd run build`        | 타입 검사 후 Vite로 `dist/` 생성     |
 | `npm.cmd run preview`      | 마지막 프로덕션 빌드를 로컬에서 확인 |
+| `npm.cmd run e2e`          | Playwright 브라우저 시나리오 테스트  |
+
+`npm.cmd run e2e`는 개발 서버를 5180 포트로 직접 띄우고 320 × 568, 390 × 844, 430 × 932px에서 [e2e/](e2e/)의 시나리오를 실행합니다. 가로 넘침과 콘솔 오류도 함께 확인합니다. 설치된 Chrome을 사용하며, Chrome이 없다면 `npx playwright install chromium`을 실행한 뒤 PowerShell에서 `$env:E2E_BROWSER='chromium'`을 지정하세요. 실패한 시나리오의 스크린샷과 기록은 `test-results/`에 남습니다.
 
 배포할 때는 `BrowserRouter`의 하위 경로를 새로고침해도 앱이 열리도록 웹 서버를 설정하세요. 예를 들어 `/roadmap`을 직접 요청하면 서버가 `index.html`을 제공해야 합니다.
