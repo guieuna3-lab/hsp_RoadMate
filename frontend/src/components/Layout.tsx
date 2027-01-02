@@ -1,5 +1,4 @@
 import { CalendarDays, ChartPie, CircleUserRound, Route, UsersRound } from 'lucide-react'
-import logo from '../assets/roadmate.png'
 import { termLabel } from '../data/plan'
 import { NavLink, Outlet } from 'react-router'
 import type { ReactNode } from 'react'
@@ -51,18 +50,31 @@ export function Header({ title, children }: { title: string; children?: ReactNod
   )
 }
 
+// 화면에 표시하는 서비스 이름. 시작 화면의 청사진 표기와 같은 글꼴을 쓴다.
+export function BrandMark() {
+  return (
+    <span className="font-display flex items-center gap-[7px] text-[21px]/[30px] font-extrabold tracking-[-0.8px] text-brand">
+      <Route aria-hidden size={22} />
+      청사진
+    </span>
+  )
+}
+
+// 하단 탭이 없는 안내 화면(404, 오류)의 상단 바
+export function BrandBar({ children }: { children?: ReactNode }) {
+  return (
+    <header className="flex h-[62px] shrink-0 items-center justify-between gap-2">
+      <BrandMark />
+      {children}
+    </header>
+  )
+}
+
 export function BrandHeader({ term }: { term: string }) {
   return (
-    <header className="flex h-[62px] items-center justify-between gap-2 text-brand">
-      <h1 className="flex items-center gap-[7px]">
-        <Route aria-hidden size={22} />
-        <img
-          src={logo}
-          alt="Roadmate"
-          width="113"
-          height="17"
-          className="h-auto max-w-[28vw] sm:max-w-none"
-        />
+    <header className="flex h-[62px] items-center justify-between gap-2">
+      <h1>
+        <BrandMark />
       </h1>
       <span className="flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-navy">
         <i aria-hidden className="size-[7px] rounded-full bg-current-term" />
