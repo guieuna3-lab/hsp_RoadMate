@@ -66,18 +66,26 @@ export function readSession(storage: StoragePort): Session {
   return { draft: restoreDraft(undefined) }
 }
 
+// saved: 저장 완료, unreadable: 읽을 수 없는 v2 값이 있어 보존함, failed: 검증·쓰기 실패
+export type SaveResult = 'saved' | 'unreadable' | 'failed'
+
 // 이전 키는 읽기 전용이다. 새 저장값은 변환과 재조회 양쪽에서 검증한다.
-export function saveSession(storage: StoragePort, session: Session): boolean {
+// 읽을 수 없는 v2 값은 다른 버전일 수 있어 사용자가 새로 저장을 선택한 경우에만 덮어쓴다.
+export function saveSession(
+  storage: StoragePort,
+  session: Session,
+  replaceUnreadable = false,
+): SaveResult {
   try {
     const previous = storage.getItem(sessionKey)
-    if (previous && !decodeSession(previous)) return false
+    if (previous && !replaceUnreadable && !decodeSession(previous)) return 'unreadable'
     const raw = JSON.stringify({ version: 2, ...session })
-    if (!decodeSession(raw)) return false
-    if (previous === raw) return true
+    if (!decodeSession(raw)) return 'failed'
+    if (previous === raw) return 'saved'
     storage.setItem(sessionKey, raw)
     const stored = storage.getItem(sessionKey)
-    return stored === raw && !!decodeSession(stored)
+    return stored === raw && decodeSession(stored) ? 'saved' : 'failed'
   } catch {
-    return false
+    return 'failed'
   }
 }
