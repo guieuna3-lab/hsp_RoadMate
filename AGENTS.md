@@ -20,7 +20,7 @@ hsp_RoadMate/
     ├── README.md, .nvmrc, package.json, package-lock.json
     ├── index.html, vite.config.ts, tsconfig.json, playwright.config.ts
     ├── eslint.config.js, .prettierrc.json, .prettierignore
-    ├── e2e/ (fixtures.ts, smoke·personalization·resilience·records·student-term·conflicts.e2e.ts)
+    ├── e2e/ (fixtures.ts, smoke·personalization·resilience·records·student-term·conflicts·pdf.e2e.ts)
     ├── src/
     │   ├── main.tsx, App.tsx, usePlan.ts, viewHistory.ts, styles.css
     │   ├── assets/ (campus.jpg, roadmate.png, blueprint.svg)
@@ -35,7 +35,7 @@ hsp_RoadMate/
     │   │   ├── onboarding.ts
     │   │   ├── roadmate.ts
     │   │   ├── plan.ts, planEdits.ts, credits.ts
-    │   │   └── personalization.ts, session.ts, schedule.ts
+    │   │   └── personalization.ts, session.ts, schedule.ts, document.ts
     │   └── pages/
     │       ├── Welcome.tsx, Onboarding.tsx
     │       ├── Roadmap.tsx, Seniors.tsx, Timetable.tsx
@@ -49,7 +49,7 @@ hsp_RoadMate/
         ├── data.test.ts, importPlan.test.ts
         ├── plan.test.ts, planEdits.test.ts, credits.test.ts
         ├── personalization.test.ts, session.test.ts
-        └── records.test.ts, studentTerm.test.ts, schedule.test.tsx
+        └── records.test.ts, studentTerm.test.ts, schedule.test.tsx, document.test.ts
 ```
 
 **1차 개발 범위**는 시작하기 → 학년·학기 확인 → 트랙 직접 선택 또는 관심 분야 추천 → 임시 로드맵 생성이다. 두 경로 모두 조합을 확정하면 `/roadmap`으로 이동한다. 선배 탐색은 선택 사항이다. [프론트엔드 시연 순서](frontend/README.md#시연-순서)에서 두 경로와 초기 학점을 확인할 수 있다.
@@ -75,7 +75,7 @@ hsp_RoadMate/
 | 결과 `/imports/:receiptId` | 확정 시 재검증한 추가분과 학기별 변화를 표시한다. 이후 수정이 있으면 현재 합계도 보여 준다. 취소는 해당 작업의 남은 항목에만 적용한다. |
 | 수강 시점 `/courses/RM011` | 두 가상 사례에서 실제 배치가 있는 한 학기를 고른다. 홈에서 담기·빼기는 즉시 적용하고, 선배 비교에서는 전체 선택을 확정할 때 함께 저장한다. 기존 계획을 자동 이동하지 않는다. |
 | 시간표 `/timetable` | 내 시간표는 8학기 전환과 주간 그리드, 과목 상세와 시간 미정 안내를 제공한다. 선배 시간표는 2학년 1학기 예시로 단일 과목 담기와 전체 학기 선택 화면 연결을 지원한다. 같은 학기 수업 시간이 겹치면 `ConflictNotice`로 겹친 구간과 과목을 알리고 실제로 겹친 블록에만 빨간 테두리를 표시한다. 포개진 블록이 가려져도 안내의 과목명으로 상세를 연다. |
-| 이수 관리 `/credits` | 시연 40과목을 학기 필터와 과목명·학수번호 검색으로 찾아 지난 학기·이번 학기 중 개설 학기에 이수로 등록·변경·삭제한다. 수강 계획에 있는 과목은 계획에서 삭제한 뒤 기록하도록 안내한다. 트랙과 이수 구분별 기준·이수·계획·예상 잔여를 나눈다. 찾기·기록·상세와 PDF 미리보기를 연결한다. 실제 파일은 생성하지 않는다. |
+| 이수 관리 `/credits` | 시연 40과목을 학기 필터와 과목명·학수번호 검색으로 찾아 지난 학기·이번 학기 중 개설 학기에 이수로 등록·변경·삭제한다. 수강 계획에 있는 과목은 계획에서 삭제한 뒤 기록하도록 안내한다. 트랙과 이수 구분별 기준·이수·계획·예상 잔여를 나눈다. 찾기·기록·상세와 대표 로드맵 문서를 연결한다. 문서에는 트랙별 이수·계획 학점, 학기별 과목·비교과, 졸업 후 목표, 실제 이수 학점을 담고 **PDF로 저장**은 브라우저 인쇄 창으로 A4 한 장을 저장한다. |
 | 내 정보 `/profile` | 학적과 트랙 순서를 확인한다. 현재 학기를 바꾸면 그 이후의 이수 기록 삭제를 미리 안내한 뒤 반영하고 온보딩 입력값도 맞춘다. 온보딩으로 돌아가 트랙을 다시 선택한다. |
 | 없는 주소 `*` · 화면 오류 | 없는 주소는 주소를 유지한 채 404 안내와 내 로드맵·처음 화면 이동을 제공한다. 화면을 그리다 오류가 나면 `ErrorBoundary`가 복구 화면을 보여 주고, 다른 화면으로 이동하면 다시 그린다. 저장 상태에 따라 새로고침 시 계획이 남는지 안내한다. |
 | 저장 상태 안내 | `StorageNotice`가 저장 차단, 읽을 수 없는 이전 저장값, 저장 실패를 구분해 하단 알림 영역에 표시한다. 닫은 안내는 같은 상태가 이어지는 동안 다시 띄우지 않는다. |
@@ -139,7 +139,7 @@ hsp_RoadMate/
 - **온보딩·내 정보** — 트랙 선택 범위와 추천 조합 확장(다른 트랙의 과목 데이터 필요). 학년·학기 직접 설정은 2027-01-02에 구현했다.
 - **로드맵·선배 탐색** — 시연 40과목 밖의 실제 교과목 검색, 실제 선배 데이터 연동, 개설 정보·분반 갱신과 학년도별 규칙 적용. 직접 추가·학기 이동·활동 작성은 3차에서 시연 데이터 범위로 구현했다.
 - **이수 관리** — 실제 학사 기준 확인과 선이수 조건 안내. 성적 입력과 재수강 처리는 학사 기준 합의 후 검토한다.
-- **연동과 확장** — 백엔드 API와 회원가입·로그인은 추후 연동한다. 시간 중복 감지는 2027-01-02에 구현했다. AI 비교 분석과 실제 PDF 저장은 후순위다.
+- **연동과 확장** — 백엔드 API와 회원가입·로그인은 추후 연동한다. 시간 중복 감지와 브라우저 인쇄 방식의 PDF 저장은 2027-01-02에 구현했다. 서버에서 만드는 PDF와 공유 링크, AI 비교 분석은 연동 후 검토한다.
 - **성능** — 화면별 지연 로딩은 2027-01-02 측정 시 화면 코드가 gzip 44KB(전체 JS 약 127KB)로 이득이 작고, 첫 표시가 늦어지면 `App.tsx`의 스크롤 복원이 어긋날 수 있어 보류했다. 도입할 때는 스크롤 복원과 화면 파일 로드 실패 처리를 함께 설계한다.
 - **팀 협의 필요** — 실제 학사 기준과 적용 학년도, 트랙 간 중복 학점 인정, 학기별 개설·분반 식별자, 수업 시간 형식, API 요청·응답과 인증 방식은 팀 합의 후 반영한다.
 
@@ -148,6 +148,7 @@ hsp_RoadMate/
 - **시연 데이터** — `src/data/timetable.demo.json`의 8학기, 40과목, 47개 배치, 선배 3명과 예시 시간을 유지한다. `onboarding.ts`에서 트랙 선택 조건과 키워드별 추천 근거를 관리한다. `seniors.demo.json`은 선배별 소개, 활동 9개와 배치 10개, 참고용 미개설 항목을 담는다. `seniorId`로 시간표와 연결한다.
 - **가져오기** — `importPlan.ts`의 `importOptions`와 `applyImport`에서 대상 선배와 학기, 중복, 개설 상태를 검증한다. 기존 이수·계획 배치를 유지하고 한 번에 추가한다. 이수 학기 변경용 `replaceCourse`를 가져오기에 사용하지 않는다. 가져온 활동은 활동 배치 ID를 개인 항목 ID로 `activityIds`에 저장하며 중복은 공통 `activityId`로 판단한다. 직접 작성한 활동에는 `activityId`가 없다. 활동은 학점과 시간표에서 제외한다.
 - **시간 겹침** — `data/schedule.ts`의 `findConflicts`가 같은 학기·요일에서 겹치는 구간을 찾는다. 한 수업이 끝나는 시각에 다음 수업이 시작하면 겹치지 않는다. 시간이 없는 항목은 비교하지 않는다. 담기와 이동은 `candidateConflicts`로 자기 자신을 뺀 그 학기 수업과 비교하며 안내만 하고 막지 않는다. 시연 데이터에는 겹치는 배치가 없어 `e2e/conflicts.e2e.ts`에서만 일부 수업 시간을 바꿔 검증한다.
+- **대표 로드맵 문서** — `data/document.ts`의 `roadmapDocument`가 미리보기와 인쇄본의 내용을 함께 만든다. 이수 기록은 수강 계획 목록에 넣지 않고 실제 이수 학점에만 반영한다. 인쇄본은 `createPortal`로 `#root` 밖에 그리고, 인쇄할 때 `styles.css`의 `@media print`가 앱을 숨겨 빈 페이지 없이 A4로 출력한다. 넓은 화면의 `body` 가운데 정렬은 인쇄에서 초기화한다. 저장 시 문서 제목을 `로드메이트_대표로드맵_N학년N학기`로 바꿔 기본 파일 이름으로 쓰고 인쇄 창이 닫히면 되돌린다.
 - **학기 동기화** — 결과 화면의 학기별 계획 링크는 진입 학기 또는 첫 추가 학기로 연결한다. 시간표는 가장 이른 신규 수업 학기를 열며 활동만 담으면 기존 학기를 유지한다. 배치가 없는 시간은 만들지 않는다.
 - **개인 항목** — `personalization.ts`의 `items`는 개인 항목 ID를 과목(`courseId`, `term`, `placementId`)이나 활동(이름, 유형, 학기, 상태, 메모)에 연결한다. `ids`와 `activityIds`는 이 ID의 순서다. 초기 계획과 가져온 항목은 배치 ID를 그대로 쓰고 직접 추가하면 `item-` ID를 만든다. `source`는 `initial`, `direct`, `senior`, `legacy`, `record` 중 하나다. 수업 시간은 같은 과목·학기의 실제 배치에서만 읽으며 배치가 없으면 시간 미정으로 둔다. 담기와 이동은 `courseEligibility`로 같은 기준을 적용한다.
 - **편집·취소** — `planEdits.ts`에서 항목의 유효성, 우선순위와 작업별 추가분을 관리한다. 삭제 후 다시 담은 같은 배치는 이전 작업의 취소 대상에서 제외한다. 가져온 항목을 직접 이동·수정하거나 우선순위를 바꾸면 출처는 유지하고 해당 작업의 일괄 취소 대상에서 뺀다. 삭제 실행 취소는 원래 순서와 우선순위로 복원하며 같은 과목·활동이 다시 담겼으면 복원하지 않는다. `replaceCourse`는 조회 실패 시 기존 데이터를 보존하고 명시적 삭제에는 `null`을 사용한다.

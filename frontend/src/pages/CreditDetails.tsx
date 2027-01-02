@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronLeft, Search } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { ChevronLeft, FileDown, Search } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import blueprint from '../assets/blueprint.svg'
 import { TrackNotice } from '../components/SeniorFrame'
 import { earnedCredits, trackSummary, trackTarget } from '../data/credits'
 import { filterCourses, recordEligibility } from '../data/personalization'
-import { buildSemesters, termLabel } from '../data/plan'
+import { roadmapDocument } from '../data/document'
+import { termLabel } from '../data/plan'
 import { courses, getCourse, terms } from '../data/roadmate'
 import type { Plan } from '../usePlan'
 import { CreditBar } from './Student'
@@ -446,60 +448,121 @@ export function CreditDetails({ plan }: Props) {
   )
 }
 
+type RoadmapDoc = ReturnType<typeof roadmapDocument>
+
+// 화면 미리보기와 인쇄본이 같은 내용을 쓴다. 인쇄본은 테두리 없이 A4 흐름으로 그린다.
+function RoadmapDocument({ doc, print = false }: { doc: RoadmapDoc; print?: boolean }) {
+  return (
+    <article
+      className={
+        'bg-white text-[13px] text-sub ' +
+        (print ? 'text-[11pt]' : 'rounded-[14px] border-[12px] border-soft px-4 py-4')
+      }
+    >
+      <header className="flex items-center justify-between gap-2">
+        <div>
+          <p className="text-[11px] font-medium text-brand">ROAD MATE / HSU</p>
+          <h2 className="my-1 text-[21px] font-bold text-ink">나의 진로 청사진</h2>
+          <p className="text-xs">{doc.basis} · 시연용 요약</p>
+        </div>
+        <img width="48" height="36" src={blueprint} alt="" />
+      </header>
+      <section className="my-3 space-y-2 border-y border-line py-3">
+        <h3 className="text-[15px] font-bold text-ink">선택한 트랙</h3>
+        {doc.tracks.map(({ track, earned, planned, target }, index) => (
+          <p key={track}>
+            {index + 1}트랙 · {track}
+            <span className="block text-xs">
+              이수 {earned}학점 · 계획 {planned}학점 / 기준 {target}학점
+            </span>
+          </p>
+        ))}
+        {doc.goal && (
+          <p className="text-xs">
+            졸업 후 {doc.goal.years}년 목표 · {doc.goal.name}
+          </p>
+        )}
+      </section>
+      <section className="space-y-2.5">
+        <h3 className="text-[15px] font-bold text-ink">학기별 수강 계획</h3>
+        {!doc.semesters.length && <p>저장된 수강 계획이 없어요.</p>}
+        {doc.semesters.map(({ term, planned, courses, activities }) => (
+          <div key={term} className="break-inside-avoid">
+            <p className="flex justify-between">
+              {termLabel(term)}
+              <strong className="text-brand">{planned}학점</strong>
+            </p>
+            {(courses.length > 0 || activities.length > 0) && (
+              <p className="mt-0.5 text-xs/[18px]">
+                {courses.join(', ')}
+                {activities.length > 0 && (
+                  <span className="text-purple">
+                    {courses.length > 0 && ' · '}비교과 {activities.join(', ')}
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
+        ))}
+      </section>
+      <section className="mt-3 space-y-2 border-t border-line pt-3">
+        <h3 className="text-[15px] font-bold text-ink">실제 이수 학점</h3>
+        <strong className="block text-ocean">등록한 교과목 {doc.earned}학점</strong>
+        <p className="text-xs">공식 성적표 또는 졸업요건 판정 자료가 아니에요.</p>
+      </section>
+    </article>
+  )
+}
+
 export function PdfPreview({ plan }: Props) {
   const back = useBack('/credits')
-  const semesters = buildSemesters(plan.selected, plan.tracks, plan.studentTerm).filter(
-    (row) => row.isUpcoming || row.planned > 0,
-  )
+  const doc = roadmapDocument(plan.state, plan.selected, plan.activities)
+
+  // 브라우저 인쇄 창에서 'PDF로 저장'을 고르면 문서 제목이 기본 파일 이름이 된다.
+  function save() {
+    const previous = document.title
+    const restore = () => {
+      document.title = previous
+      window.removeEventListener('afterprint', restore)
+    }
+    document.title = doc.fileName
+    window.addEventListener('afterprint', restore)
+    window.print()
+  }
+
   return (
     <CreditFrame
       title="대표 로드맵 PDF"
       badge="문서 미리보기"
       back={back}
       footer={
-        <Link className="primary bg-pale text-deep" to="/credits" replace>
-          이수 관리로 돌아가기
-        </Link>
+        <div className="space-y-2">
+          <button type="button" className="primary gap-2" onClick={save}>
+            <FileDown size={18} aria-hidden /> PDF로 저장
+          </button>
+          <Link
+            className="flex min-h-11 items-center justify-center text-sm font-bold text-deep"
+            to="/credits"
+            replace
+          >
+            이수 관리로 돌아가기
+          </Link>
+        </div>
       }
     >
       <h1 className="page-title">나의 로드맵 요약</h1>
       <p className="mt-2 mb-3 text-sm text-sub">학기별 계획과 지금까지 이수한 학점을 확인하세요.</p>
-      <article className="rounded-[14px] border-[12px] border-soft bg-white px-4 py-4 text-[13px] text-sub">
-        <header className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-medium text-brand">ROAD MATE / HSU</p>
-            <h2 className="my-1 text-[21px] font-bold text-ink">나의 진로 청사진</h2>
-            <p className="text-xs">{termLabel(plan.studentTerm)} · 시연용 요약</p>
-          </div>
-          <img width="48" height="36" src={blueprint} alt="" />
-        </header>
-        <section className="my-3 space-y-2 border-y border-line py-3">
-          <h3 className="text-[15px] font-bold text-ink">선택한 트랙</h3>
-          {plan.tracks.map((track, index) => (
-            <p key={track}>
-              {index + 1}트랙 · {track}
-            </p>
-          ))}
-        </section>
-        <section className="space-y-2.5">
-          <h3 className="text-[15px] font-bold text-ink">학기별 수강 계획</h3>
-          {!semesters.length && <p>저장된 수강 계획이 없어요.</p>}
-          {semesters.map(({ term, planned }) => (
-            <p key={term} className="flex justify-between">
-              {termLabel(term)}
-              <strong className="text-brand">{planned}학점</strong>
-            </p>
-          ))}
-        </section>
-        <section className="mt-3 space-y-2 border-t border-line pt-3">
-          <h3 className="text-[15px] font-bold text-ink">실제 이수 학점</h3>
-          <strong className="block text-ocean">
-            등록한 교과목 {earnedCredits(plan.selected)}학점
-          </strong>
-          <p className="text-xs">공식 성적표 또는 졸업요건 판정 자료가 아니에요.</p>
-        </section>
-      </article>
-      <p className="mt-3 text-[13px] text-sub">시연에서는 미리보기만 제공해요.</p>
+      <RoadmapDocument doc={doc} />
+      <p className="mt-3 text-[13px] text-sub">
+        PDF로 저장을 누르면 인쇄 창이 열려요. 대상에서 ‘PDF로 저장’을 고르면 이 문서만 저장돼요.
+      </p>
+      {/* 인쇄할 때는 앱(#root)을 숨기고 body 바로 아래의 이 사본만 출력해 빈 페이지가 생기지 않게 한다. */}
+      {createPortal(
+        <div className="print-only" aria-hidden>
+          <RoadmapDocument doc={doc} print />
+        </div>,
+        document.body,
+      )}
     </CreditFrame>
   )
 }
