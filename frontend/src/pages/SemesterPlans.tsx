@@ -1,8 +1,9 @@
-import { BriefcaseBusiness, ChevronRight, Minus, Plus, Star, X } from 'lucide-react'
+import { ChevronRight, Minus, Plus, Star, X } from 'lucide-react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Header } from '../components/Layout'
+import { SeniorIcon } from '../components/SeniorProfile'
 import { credits, termLabel } from '../data/plan'
-import { getSenior, sameTracks } from '../data/seniors'
+import { recommendSenior, sameTracks } from '../data/seniors'
 import type { Plan } from '../usePlan'
 import { AddButton, ItemButton } from './ItemSheets'
 import { roadmapTerms, semesterLabels } from './roadmapItems'
@@ -23,7 +24,7 @@ export function SemesterPlans({ plan }: { plan: Plan }) {
   ]
   const years = [...new Set(semesters.map(({ term }) => term.split('-')[0] + '학년'))]
   const planned = plan.selected.filter((item) => item.slotType === 'plan')
-  const recommended = getSenior('S01')
+  const { senior: recommended, matches } = recommendSenior(plan.draft.keywords)
 
   function updateView(changes: RoadmapView) {
     navigate('/roadmap/semesters' + search, {
@@ -41,7 +42,7 @@ export function SemesterPlans({ plan }: { plan: Plan }) {
       >
         다음 학기 요약 보기 <ChevronRight size={16} aria-hidden />
       </Link>
-      {recommended && sameTracks(recommended, plan.tracks) && (
+      {sameTracks(recommended, plan.tracks) && (
         <Link
           to={'/seniors/' + recommended.seniorId}
           state={{ from: 'roadmap' }}
@@ -51,16 +52,20 @@ export function SemesterPlans({ plan }: { plan: Plan }) {
             맞춤 선배 추천 <span className="pill bg-white">같은 트랙</span>
           </div>
           <div className="my-2 flex items-center gap-2.5">
-            <BriefcaseBusiness
+            <SeniorIcon
+              seniorId={recommended.seniorId}
               className="size-10 shrink-0 rounded-xl bg-brand/10 p-[9px] text-brand"
-              strokeWidth={1.8}
-              aria-hidden
             />
             <div>
               <h2 className="text-[clamp(16px,5.3vw,21px)]/[30px] font-bold">{recommended.name}</h2>
               <p className="text-[13px]/5 font-medium text-sub">
                 같은 트랙을 공부한 선배의 {recommended.isFictional ? '가상 사례' : '사례'}
               </p>
+              {matches.length > 0 && (
+                <p className="text-[13px]/5 font-semibold text-brand">
+                  관심 분야 겹침 · {matches.join('·')}
+                </p>
+              )}
             </div>
           </div>
           <span className="text-sm font-bold text-brand">추천 로드맵 보기 ›</span>

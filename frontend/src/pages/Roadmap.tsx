@@ -4,7 +4,7 @@ import { BrandHeader } from '../components/Layout'
 import { demoTrackNote } from '../data/onboarding'
 import { termLabel } from '../data/plan'
 import { getCourse } from '../data/roadmate'
-import { getSenior, sameTracks } from '../data/seniors'
+import { recommendSenior, sameTracks } from '../data/seniors'
 import type { Plan } from '../usePlan'
 import { AddButton, ItemButton } from './ItemSheets'
 import { roadmapTerms, semesterLabels } from './roadmapItems'
@@ -41,7 +41,7 @@ export function Roadmap({ plan }: { plan: Plan }) {
 function NextSemester({ plan }: { plan: Plan }) {
   const next = roadmapTerms(plan).find(({ isUpcoming }) => isUpcoming)
   const planned = next?.rows.filter((row) => !row.isRecord) ?? []
-  const senior = getSenior('S01')
+  const { senior, matches } = recommendSenior(plan.draft.keywords)
   return (
     <>
       <section className="pt-3.5">
@@ -136,13 +136,13 @@ function NextSemester({ plan }: { plan: Plan }) {
           <h2 className="text-[21px]/[30px] font-bold">선배의 발자취</h2>
           <Link
             className="flex min-h-11 items-center text-[13px] font-bold text-brand"
-            to={senior ? '/seniors/' + senior.seniorId : '/seniors'}
+            to={'/seniors/' + senior.seniorId}
             state={{ from: 'roadmap' }}
           >
             선배 로드맵 <ChevronRight size={14} aria-hidden />
           </Link>
         </div>
-        {senior && sameTracks(senior, plan.tracks) && (
+        {sameTracks(senior, plan.tracks) && (
           <Link
             to={'/seniors/' + senior.seniorId + '/import'}
             state={{ from: 'roadmap' }}
@@ -154,6 +154,11 @@ function NextSemester({ plan }: { plan: Plan }) {
                 {senior.name}
                 {senior.isFictional && ' · 가상 사례'}
               </span>
+              {matches.length > 0 && (
+                <span className="text-[13px]/5 font-semibold text-white/85">
+                  관심 분야 겹침 · {matches.join('·')}
+                </span>
+              )}
             </div>
             <span className="relative grid w-[24%] place-items-center border-l border-dashed border-white/40 before:absolute before:top-0 before:left-0 before:size-4 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:bg-canvas after:absolute after:bottom-0 after:left-0 after:size-4 after:-translate-x-1/2 after:translate-y-1/2 after:rounded-full after:bg-canvas">
               <ArrowUpRight

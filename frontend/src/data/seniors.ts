@@ -13,6 +13,24 @@ export function getSenior(id: string | undefined | null) {
   return profiles.find((profile) => profile.seniorId === id)
 }
 
+// 키워드가 없거나 추천이 한 명으로 정해지지 않을 때 보여 주는 선배
+export const defaultSeniorId = 'S01'
+
+// 맞춤 선배: 온보딩에서 고른 관심 키워드가 선배의 관심 분야(interests)와 겹치는 수로 고른다.
+// 가장 많이 겹치는 선배가 한 명일 때만 그 선배를, 동점이거나 겹치는 키워드가 없으면 S01을 고른다.
+export function recommendSenior(keywords: string[]) {
+  const scored = profiles.map((senior) => ({
+    senior,
+    matches: senior.interests.filter((interest) => keywords.includes(interest)),
+  }))
+  const best = Math.max(...scored.map((row) => row.matches.length))
+  const top = scored.filter((row) => row.matches.length === best)
+  if (best > 0 && top.length === 1) return top[0]
+  const fallback = scored.find((row) => row.senior.seniorId === defaultSeniorId)
+  if (!fallback) throw new Error('기본 선배 정보를 찾을 수 없습니다.')
+  return fallback
+}
+
 export function sameTracks(profile: SeniorProfile, tracks: string[]) {
   return (
     profile.tracks.length === tracks.length &&

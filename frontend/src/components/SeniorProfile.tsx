@@ -13,6 +13,12 @@ const careerIcons: Record<string, { Icon: LucideIcon; color: string }> = {
   S03: { Icon: ChartColumn, color: 'bg-purple text-white' },
 }
 
+// 선배별 진로 아이콘. 맞춤 선배 카드처럼 다른 색으로 그릴 때 쓴다.
+export function SeniorIcon({ seniorId, className }: { seniorId: string; className: string }) {
+  const Icon = careerIcons[seniorId]?.Icon ?? BriefcaseBusiness
+  return <Icon className={className} strokeWidth={1.8} aria-hidden />
+}
+
 export function SeniorProfile({ senior, preview = false }: { senior: Profile; preview?: boolean }) {
   const { Icon, color } = careerIcons[senior.seniorId] ?? {
     Icon: BriefcaseBusiness,
