@@ -11,32 +11,41 @@ import {
   itemFromDemo,
   type ActivityInput,
 } from './data/personalization'
-import { readSession, saveSession, type Session } from './data/session'
+import { readSession, saveSession, type SaveResult, type Session } from './data/session'
 
-function initialSession(): Session {
+// blocked: 브라우저가 sessionStorage 접근을 막아 이 탭의 메모리에서만 동작한다.
+export type StorageStatus = SaveResult | 'blocked'
+
+function persist(session: Session, replaceUnreadable = false): StorageStatus {
   try {
-    return readSession(sessionStorage)
+    return saveSession(sessionStorage, session, replaceUnreadable)
   } catch {
-    return { draft: restoreDraft(undefined) }
+    return 'blocked'
   }
+}
+
+// 이전 버전 세션은 첫 화면을 그리기 전에 v2로 옮겨 저장한다. 같은 값은 다시 쓰지 않는다.
+function initialState(): { session: Session; storage: StorageStatus } {
+  let session: Session
+  try {
+    session = readSession(sessionStorage)
+  } catch {
+    return { session: { draft: restoreDraft(undefined) }, storage: 'blocked' }
+  }
+  return { session, storage: persist(session) }
 }
 
 type Notice = { message: string; removed?: edits.RemovedItem; expires: number }
 
 export function usePlan() {
-  const [session, setSession] = useState(initialSession)
+  const [initial] = useState(initialState)
+  const [session, setSession] = useState(initial.session)
+  const [storage, setStorage] = useState(initial.storage)
   const latest = useRef(session)
   const [notice, setNotice] = useState<Notice>()
   const { saved, draft } = session
   const plan = saved ?? defaultPlan
 
-  useEffect(() => {
-    try {
-      saveSession(sessionStorage, session)
-    } catch {
-      /* 저장소 접근을 차단한 브라우저는 이 탭의 메모리에서만 동작한다. */
-    }
-  }, [session])
   useEffect(() => {
     if (!notice) return
     const timeout = window.setTimeout(
@@ -47,9 +56,14 @@ export function usePlan() {
   }, [notice])
 
   // 빠른 연속 입력도 직전 확정 결과에서 재검증하고 성공한 경우에만 화면을 전환한다.
+  // 모든 변경이 이 함수를 거치므로 바뀔 때마다 저장하고 결과를 화면에 알린다.
   function commit(next: Session) {
     latest.current = next
     setSession(next)
+    setStorage(persist(next))
+  }
+  function replaceUnreadableStorage() {
+    setStorage(persist(latest.current, true))
   }
   function updateDraft(changes: Partial<Draft>) {
     const prev = latest.current
@@ -130,6 +144,8 @@ export function usePlan() {
     removeItem,
     notice,
     undoDelete,
+    storage,
+    replaceUnreadableStorage,
     togglePriority: (id: string) => update((current) => edits.togglePriority(current, id)),
     saveGoal: (goal: Goal) => update((current) => ({ ...current, goal })),
     setTerm: (term: string) => update((current) => edits.setCalendar(current, term)),

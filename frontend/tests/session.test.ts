@@ -62,7 +62,7 @@ test('v1 세션은 배치 ID의 순서와 출처를 보존해 읽고 v2 키에�
   ])
   expect(session.draft.tracks).toEqual(demoTracks)
 
-  expect(saveSession(storage, session)).toBe(true)
+  expect(saveSession(storage, session)).toBe('saved')
   expect(storage.data.get(legacyKey)).toBe(legacy)
   expect(JSON.parse(storage.data.get(sessionKey)!)).toMatchObject({ version: 2 })
   expect(readSession(storage)).toEqual(session)
@@ -72,7 +72,7 @@ test('직접 담은 과목과 작성한 활동은 v2로 저장한 뒤 같은 순
   const plan = personalPlan()
   const session: Session = { saved: plan, draft: restoreDraft(undefined, plan.tracks) }
   const storage = memory({ [legacyKey]: legacy })
-  expect(saveSession(storage, session)).toBe(true)
+  expect(saveSession(storage, session)).toBe('saved')
 
   const restored = readSession(storage)
   expect(restored.saved?.ids).toEqual(plan.ids)
@@ -107,18 +107,25 @@ test('손상되거나 다른 버전인 v2 값은 일부만 복구하지 않고 �
   const storage = memory({ [sessionKey]: newer, [legacyKey]: legacy })
   const session = readSession(storage)
   expect(session.saved?.ids).toEqual(['1-1-RM001', '2-1-RM003', '2-2-RM012'])
-  expect(saveSession(storage, session)).toBe(false)
+  expect(saveSession(storage, session)).toBe('unreadable')
   expect(storage.data.get(sessionKey)).toBe(newer)
+
+  // 사용자가 새로 저장을 고른 경우에만 지금 계획으로 바꾼다. v1 키는 계속 읽기 전용이다.
+  expect(saveSession(storage, session, true)).toBe('saved')
+  expect(readSession(storage)).toEqual(session)
+  expect(storage.data.get(legacyKey)).toBe(legacy)
 
   expect(readSession(memory())).toEqual({ draft: restoreDraft(undefined) })
 })
 
-test('저장소 쓰기에 실패하면 false를 반환하고 예외를 던지지 않는다', () => {
+test('저장소 쓰기에 실패하면 failed를 반환하고 예외를 던지지 않는다', () => {
   const full = {
     getItem: () => null,
     setItem: () => {
       throw new Error('QuotaExceededError')
     },
   }
-  expect(saveSession(full, { saved: defaultPlan, draft: restoreDraft(undefined) })).toBe(false)
+  const session = { saved: defaultPlan, draft: restoreDraft(undefined) }
+  expect(saveSession(full, session)).toBe('failed')
+  expect(saveSession(full, session, true)).toBe('failed')
 })
