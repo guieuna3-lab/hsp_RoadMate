@@ -1,0 +1,65 @@
+import { expect, expectNoHorizontalOverflow, test } from './fixtures'
+
+test('직접 선택 경로로 두 트랙을 고르고 순서를 바꿔 임시 로드맵을 만든다', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: '내 로드맵 만들기' }).click()
+  await page.getByRole('button', { name: /정해 둔 트랙이 있어요/ }).click()
+  await expect(page).toHaveURL(/step=tracks/)
+  await page.getByRole('button', { name: /^지식정보문화트랙/ }).click()
+  await page.getByRole('button', { name: /^빅데이터트랙/ }).click()
+  await expect(page.getByText('1트랙 · 지식정보문화')).toBeVisible()
+  await page.getByRole('button', { name: '순서 바꾸기' }).click()
+  await expect(page.getByText('1트랙 · 빅데이터')).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+  await page.getByRole('button', { name: '이 조합으로 내 로드맵 만들기' }).click()
+  await expect(page).toHaveURL(/\/roadmap$/)
+
+  await page.goto('/roadmap/semesters')
+  await expect(page.getByText('전체 계획 4과목 · 12학점')).toBeVisible()
+})
+
+test('관심 분야 경로로 추천을 받고 임시 로드맵을 만든다', async ({ page }) => {
+  await page.goto('/start')
+  await page.getByRole('button', { name: /아직 고민 중이에요/ }).click()
+  await page.getByRole('button', { name: /^데이터/ }).click()
+  await page.getByRole('button', { name: /^도서관/ }).click()
+  await page.getByRole('button', { name: '내게 맞는 트랙 보기' }).click()
+  await expect(page).toHaveURL(/step=result/)
+  await expectNoHorizontalOverflow(page)
+  await page.getByRole('button', { name: '임시 로드맵 만들기' }).click()
+  await expect(page).toHaveURL(/\/roadmap$/)
+})
+
+// 새 세션에서 각 화면이 오류 없이 열리고 가로로 넘치지 않는지 확인한다.
+const routes = [
+  '/',
+  '/start',
+  '/start?step=tracks',
+  '/roadmap',
+  '/roadmap/semesters',
+  '/roadmap/manage',
+  '/roadmap/goal',
+  '/roadmap/courses?term=2-1',
+  '/roadmap/move/2-1-RM007',
+  '/roadmap/activity?term=2-2',
+  '/seniors',
+  '/seniors/S01',
+  '/seniors/S01/import',
+  '/courses/RM011',
+  '/timetable',
+  '/timetable?senior=S01',
+  '/credits',
+  '/credits/search',
+  '/credits/details',
+  '/credits/preview',
+  '/profile',
+]
+
+for (const route of routes) {
+  test(`${route} 화면이 열린다`, async ({ page }) => {
+    await page.goto(route)
+    await expect(page).toHaveURL(new RegExp(route.replace(/[?]/g, '\\?') + '$'))
+    await expect(page.locator('h1:visible, h2:visible').first()).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+  })
+}
