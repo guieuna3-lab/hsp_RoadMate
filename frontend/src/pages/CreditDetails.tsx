@@ -461,7 +461,7 @@ function RoadmapDocument({ doc, print = false }: { doc: RoadmapDoc; print?: bool
     >
       <header className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-medium text-brand">ROAD MATE / HSU</p>
+          <p className="text-[11px] font-medium text-brand">청사진 / HSU</p>
           <h2 className="my-1 text-[21px] font-bold text-ink">나의 진로 청사진</h2>
           <p className="text-xs">{doc.basis} · 시연용 요약</p>
         </div>

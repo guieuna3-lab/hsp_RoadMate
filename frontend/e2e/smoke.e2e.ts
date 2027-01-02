@@ -44,6 +44,9 @@ test('관심 분야 경로로 추천을 받고 임시 로드맵을 만든다', a
   await expect(page).toHaveURL(/\/roadmap$/)
 })
 
+// 화면에 남으면 안 되는 이전 서비스 이름. 'ROAD MATE'처럼 띄어 쓰거나 붙임표를 넣은 형태도 잡는다.
+const oldName = /road[\s-]*mate|로드\s*메이트/i
+
 // 새 세션에서 각 화면이 오류 없이 열리고 가로로 넘치지 않는지 확인한다.
 const routes = [
   '/',
@@ -76,11 +79,11 @@ for (const route of routes) {
     await expect(page.locator('h1:visible, h2:visible').first()).toBeVisible()
     await expectNoHorizontalOverflow(page)
     // 화면에는 서비스 이름 대신 청사진을 표시한다. 저장 키·파일 이름은 검사하지 않는다.
-    await expect(page.locator('body')).not.toContainText(/roadmate|로드메이트/i)
+    await expect(page.locator('body')).not.toContainText(oldName)
     const alts = await page
       .locator('img')
       .evaluateAll((images) => images.map((image) => image.getAttribute('alt') ?? ''))
-    expect(alts.filter((alt) => /roadmate|로드메이트/i.test(alt))).toEqual([])
+    expect(alts.filter((alt) => oldName.test(alt))).toEqual([])
     expect(await page.title()).toBe('청사진')
   })
 }
@@ -88,4 +91,17 @@ for (const route of routes) {
 test('홈 상단에는 청사진 글자 로고를 표시한다', async ({ page }) => {
   await page.goto('/roadmap')
   await expect(page.getByRole('heading', { level: 1, name: '청사진' })).toBeVisible()
+})
+
+test('대표 로드맵 문서의 미리보기와 인쇄본 머리글에 청사진을 표시한다', async ({ page }) => {
+  await page.goto('/credits/preview')
+  const preview = page.locator('#root article').first()
+  await expect(preview).toContainText('청사진 / HSU')
+  await expect(preview).not.toContainText(oldName)
+
+  await page.emulateMedia({ media: 'print' })
+  const printed = page.locator('.print-only')
+  await expect(printed).toBeVisible()
+  await expect(printed).toContainText('청사진 / HSU')
+  await expect(printed).not.toContainText(oldName)
 })
