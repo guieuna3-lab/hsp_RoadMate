@@ -34,5 +34,6 @@ export function roadmapDocument(
     semesters,
     earned: earnedCredits(selected),
     goal: plan.goal,
+    fiveYearPlan: plan.fiveYearPlan ?? '',
   }
 }

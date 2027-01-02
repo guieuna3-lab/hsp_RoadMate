@@ -17,6 +17,13 @@ export const goalNames = [
 ]
 export type Goal = { name: string; years: 1 | 3 | 5 }
 
+// 졸업 후 5년 계획은 목표 선택과 별개인 선택 입력이다. 줄바꿈은 그대로 두고 앞뒤 공백만 지운다.
+export const fiveYearPlanLimit = 500
+export function cleanFiveYearPlan(value: unknown) {
+  if (typeof value !== 'string') return ''
+  return value.replace(/\r\n?/g, '\n').trim().slice(0, fiveYearPlanLimit)
+}
+
 type TermTotal = { credits: number; activities: number }
 export type TermChange = { term: string; before: TermTotal; after: TermTotal }
 
@@ -37,6 +44,7 @@ export type PlanState = {
   items?: Record<string, PersonalItem>
   priorityIds?: string[]
   goal?: Goal
+  fiveYearPlan?: string
   receipts?: Receipt[]
   term: string
   studentTerm: string
@@ -203,6 +211,9 @@ export function restorePlan(value: unknown): PlanState | undefined {
     )
       plan.goal = { name, years }
   }
+  // 이전에 저장한 값에는 5년 계획이 없다. 문자열이 아니면 무시하고 나머지는 그대로 복원한다.
+  const fiveYearPlan = cleanFiveYearPlan('fiveYearPlan' in value ? value.fiveYearPlan : undefined)
+  if (fiveYearPlan) plan.fiveYearPlan = fiveYearPlan
   if ('receipts' in value) plan.receipts = restoreReceipts(value.receipts, present)
   return plan
 }

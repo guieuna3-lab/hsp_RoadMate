@@ -20,7 +20,7 @@ hsp_RoadMate/
     ├── README.md, .nvmrc, package.json, package-lock.json
     ├── index.html, vite.config.ts, tsconfig.json, playwright.config.ts, vercel.json
     ├── eslint.config.js, .prettierrc.json, .prettierignore
-    ├── e2e/ (fixtures.ts, smoke·personalization·resilience·records·student-term·conflicts·pdf·storage·seniors·recommendation.e2e.ts)
+    ├── e2e/ (fixtures.ts, smoke·personalization·resilience·records·student-term·conflicts·pdf·storage·seniors·recommendation·five-year-plan.e2e.ts)
     ├── src/
     │   ├── main.tsx, App.tsx, usePlan.ts, viewHistory.ts, styles.css
     │   ├── assets/ (campus.jpg, roadmate.png, blueprint.svg)
@@ -49,7 +49,7 @@ hsp_RoadMate/
         ├── data.test.ts, importPlan.test.ts
         ├── plan.test.ts, planEdits.test.ts, credits.test.ts
         ├── personalization.test.ts, session.test.ts
-        └── records.test.ts, studentTerm.test.ts, schedule.test.tsx, document.test.ts, recommendation.test.ts
+        └── records.test.ts, studentTerm.test.ts, schedule.test.tsx, document.test.ts, recommendation.test.ts, fiveYearPlan.test.ts
 ```
 
 **1차 개발 범위**는 시작하기 → 학년·학기 확인 → 트랙 직접 선택 또는 관심 분야 추천 → 임시 로드맵 생성이다. 두 경로 모두 조합을 확정하면 `/roadmap`으로 이동한다. 선배 탐색은 선택 사항이다. [프론트엔드 시연 순서](frontend/README.md#시연-순서)에서 두 경로와 초기 학점을 확인할 수 있다.
@@ -68,14 +68,14 @@ hsp_RoadMate/
 | 과목 추가 `/roadmap/courses` | 시연 40과목을 과목명·학수번호로 검색하고 트랙·이수 구분·개설 학기로 거른다. 다음 학기부터 개설 학기에만 여러 과목을 한 번에 담는다. 실제 배치가 없으면 '개설 미확정 · 시간 미정'을 확인한 뒤 저장하고 학점에만 포함한다. 이수 기록과 이미 담은 과목은 선택할 수 없고 담긴 과목은 학기 이동으로 연결한다. 미개설 항목은 검색어가 없거나 그 과목명과 맞을 때만 참고로 안내한다. 이 학기 수업이나 함께 고른 과목과 시간이 겹치면 '시간 겹침 · 과목(요일 시각)'을 안내하되 담기는 막지 않는다. |
 | 학기 이동 `/roadmap/move/:itemId` | 계획 과목을 다음 학기 이후의 개설 학기로 옮긴다. 도착 학기의 실제 배치 시간만 사용하고 항목 ID·출처·우선순위를 유지한다. 이수 기록은 이동하지 않는다. 도착 학기 수업과 시간이 겹치면 해당 학기 옵션에 안내한다. |
 | 활동 작성 `/roadmap/activity/:itemId?` | 비교과 활동의 이름, 유형(자격증·비교과·대외활동), 학기, 상태(계획·진행 중·완료), 메모를 등록·수정·삭제한다. 같은 이름은 확인 후 별도 활동으로 저장한다. 활동은 학점과 시간표에서 제외한다. |
-| 졸업 후 목표 `/roadmap/goal` | 선택 사항으로 목표 하나와 1·3·5년 중 한 시점을 저장하거나 저장 없이 돌아간다. |
+| 졸업 후 목표 `/roadmap/goal` | 선택 사항으로 목표 하나와 1·3·5년 중 한 시점, **나의 5년 계획** 글(최대 500자, 글자 수 표시, 줄바꿈 유지)을 저장하거나 저장 없이 돌아간다. 목표를 고르지 않고 글만 적어도 저장한다. 공백만 적은 글은 저장하지 않는다. |
 | 선배 탐색 `/seniors` | 두 트랙이 일치하는 선배를 찾아 순서와 가상 사례 여부, 진로, 대표 과목·활동을 보여준다. 현재 3명 모두 가상 사례다. |
 | 선배 상세 `/seniors/:seniorId` | 선배의 조언과 학기별 과목·활동, 트랙 조건, 미개설 과목을 표시한다. 자료가 없는 학기는 미이수로 단정하지 않는다. |
 | 선택 가져오기 `/seniors/:seniorId/import` | 다음 학기부터 선택한다. 이미 담긴 항목, 지난 학기·이번 학기, 미개설 항목은 참고만 가능하다. 선택 중에는 계획을 변경하지 않는다. |
 | 결과 `/imports/:receiptId` | 확정 시 재검증한 추가분과 학기별 변화를 표시한다. 이후 수정이 있으면 현재 합계도 보여 준다. 취소는 해당 작업의 남은 항목에만 적용한다. |
 | 수강 시점 `/courses/RM011` | 두 가상 사례에서 실제 배치가 있는 한 학기를 고른다. 홈에서 담기·빼기는 즉시 적용하고, 선배 비교에서는 전체 선택을 확정할 때 함께 저장한다. 기존 계획을 자동 이동하지 않는다. |
 | 시간표 `/timetable` | 내 시간표는 8학기 전환과 주간 그리드, 과목 상세와 시간 미정 안내를 제공한다. 선배 시간표는 2학년 1학기 예시로 단일 과목 담기와 전체 학기 선택 화면 연결을 지원한다. 같은 학기 수업 시간이 겹치면 `ConflictNotice`로 겹친 구간과 과목을 알리고 실제로 겹친 블록에만 빨간 테두리를 표시한다. 포개진 블록이 가려져도 안내의 과목명으로 상세를 연다. |
-| 이수 관리 `/credits` | 시연 40과목을 학기 필터와 과목명·학수번호 검색으로 찾아 지난 학기·이번 학기 중 개설 학기에 이수로 등록·변경·삭제한다. 수강 계획에 있는 과목은 계획에서 삭제한 뒤 기록하도록 안내한다. 트랙과 이수 구분별 기준·이수·계획·예상 잔여를 나눈다. 찾기·기록·상세와 대표 로드맵 문서를 연결한다. 문서에는 트랙별 이수·계획 학점, 학기별 과목·비교과, 졸업 후 목표, 실제 이수 학점을 담고 **PDF로 저장**은 브라우저 인쇄 창으로 A4 한 장을 저장한다. |
+| 이수 관리 `/credits` | 시연 40과목을 학기 필터와 과목명·학수번호 검색으로 찾아 지난 학기·이번 학기 중 개설 학기에 이수로 등록·변경·삭제한다. 수강 계획에 있는 과목은 계획에서 삭제한 뒤 기록하도록 안내한다. 트랙과 이수 구분별 기준·이수·계획·예상 잔여를 나눈다. 찾기·기록·상세와 대표 로드맵 문서를 연결한다. 문서에는 트랙별 이수·계획 학점, 학기별 과목·비교과, 졸업 후 목표, 졸업 후 5년 계획(없으면 '아직 작성하지 않았어요'), 실제 이수 학점을 담고 **PDF로 저장**은 브라우저 인쇄 창으로 A4 한 장을 저장한다. 5년 계획은 줄바꿈을 유지하고 띄어 쓰지 않은 긴 글도 줄을 바꿔 잘리지 않으며, 길면 다음 장으로 이어진다. |
 | 내 정보 `/profile` | 학적과 트랙 순서를 확인한다. 현재 학기를 바꾸면 그 이후의 이수 기록 삭제를 미리 안내한 뒤 반영하고 온보딩 입력값도 맞춘다. 온보딩으로 돌아가 트랙을 다시 선택한다. **처음부터 다시 시작**은 확인 시트를 거쳐 시연 데이터(계획·이수 기록·목표·온보딩 입력값·화면 위치)만 지우고 첫 화면으로 이동한다. |
 | 없는 주소 `*` · 화면 오류 | 두 화면 모두 하단 탭 대신 청사진 상단 바(`BrandBar`)를 표시한다. 없는 주소는 주소를 유지한 채 404 배지와 안내, 내 로드맵·처음 화면 이동을 제공한다. 화면을 그리다 오류가 나면 `ErrorBoundary`가 복구 화면을 보여 준다. **다시 시도**는 주소와 저장값을 그대로 두고 현재 화면만 다시 그리며, 곧바로 또 실패하면 새로고침을 안내한다. 다른 화면으로 이동하면 다시 그리고 처음 안내로 돌아간다. 저장 상태에 따라 새로고침 시 계획이 남는지 안내한다. |
 | 저장 상태 안내 | `StorageNotice`가 저장 차단, 읽을 수 없는 이전 저장값, 저장 실패를 구분해 하단 알림 영역에 표시한다. 닫은 안내는 같은 상태가 이어지는 동안 다시 띄우지 않는다. |
@@ -157,7 +157,7 @@ hsp_RoadMate/
 - **이수와 계획** — 실제 이수는 `slotType === 'record'`인 교과목만 인정한다. 이수 기록은 `source: 'record'` 개인 항목이며 `recordEligibility`와 `planEdits.recordCourse`로 지난 학기·이번 학기 중 개설 학기에만 둔다. 실제 이수 배치가 있으면 그 ID와 시간을 쓰고, 없으면 `item-` ID에 '수업 시간 기록 없음'으로 표시한다. 복원 시 학적 학기 이후의 이수 기록은 버린다. 수강 계획에 있는 과목은 이수로 기록하지 않는다. 학적 학기가 바뀌어도 기존 계획을 이수로 바꾸지 않는다. 학기 변경은 `planEdits.changeStudentTerm`으로 처리하며 새 학기 이후의 이수 기록만 지우고(`recordsAfter`로 미리 안내) 시간표는 다음 학기로 옮긴다. 진행 막대는 이수부터 구분별 기준까지만 채우고, 표에는 실제 이수·계획 합계를 그대로 표시한다. 타임라인은 같은 학기에 있는 활동도 각각 표시한다.
 - **과목 식별** — `roadmate.ts`에서 과목 고유 ID인 `courseId`로 조회하고 `placement.id`로 학기별 배치를 구분한다. 학수번호가 같은 과목도 있으므로 중복 판정에는 `courseId`를 사용한다. 실제 데이터 연동 전 `verifyCode` 항목을 확인한다.
 - **임시 로드맵** — `plan.ts`의 `createPlan`은 선택한 두 트랙의 계획 배치 중 다음 학기부터 `initiallySelected`가 참인 항목을 사용한다. 새 세션의 기본 계획은 4과목 12학점이며 이수 학점은 0이다. 최초 생성 이후에는 트랙을 재확정해도 삭제된 과목을 다시 넣지 않는다. 비어 있는 계획도 보존한다. `buildSemesters`가 8학기 순서에 따라 상태, 트랙 순서별 과목, 학점을 계산한다. 관련 테스트는 `frontend/tests/plan.test.ts`에 있다.
-- **공유 상태** — `App.tsx`에서 한 번 호출하는 `usePlan()`을 통해 로드맵·시간표·이수 관리가 같은 상태를 참조한다. `data/session.ts`가 `localStorage`의 `roadmate:demo:v2`에 `version: 2`와 입력 중인 `draft`(트랙·키워드·필터·검색어·고른 학기 `studentTerm`), 확정한 트랙·학적 학기·표시 학기·개인 항목을 저장한다. 우선순위 `priorityIds`, 목표 `goal`, 작업별 결과 `receipts`는 선택 필드다. 이전 `roadmate:demo:v1`은 읽기 전용으로 변환하며 `items`나 `activityIds`가 없어도 순서를 유지하고 출처는 `legacy`로 둔다. v2 값이 손상됐거나 다른 버전이면 일부만 복구하지 않고, 사용자가 '지금 계획으로 새로 저장'을 고를 때만 덮어쓴다. `usePlan`은 처음 열 때와 `commit`으로 바뀔 때마다 저장하고 결과를 `storage`(`saved`, `unreadable`, `failed`, `blocked`)로 알린다. 2027-01-02 이전에 `sessionStorage`에 저장한 값은 `localStorage`에 같은 키가 없을 때 `moveSession`으로 문자열 그대로 한 번 옮기고 원본을 지운다. 다른 탭의 변경(`storage` 이벤트)과 뒤로 가기 캐시 복원(`pageshow`)은 저장값을 다시 읽기만 하고 다시 쓰지 않는다. 처음부터 다시 시작은 `clearSession`으로 두 저장소의 시연 키만 지운다. 질문 단계는 `/start`의 `step` 쿼리로 유지한다. 저장소 사용이 어려울 때는 메모리에서 동작한다.
+- **공유 상태** — `App.tsx`에서 한 번 호출하는 `usePlan()`을 통해 로드맵·시간표·이수 관리가 같은 상태를 참조한다. `data/session.ts`가 `localStorage`의 `roadmate:demo:v2`에 `version: 2`와 입력 중인 `draft`(트랙·키워드·필터·검색어·고른 학기 `studentTerm`), 확정한 트랙·학적 학기·표시 학기·개인 항목을 저장한다. 우선순위 `priorityIds`, 목표 `goal`, 5년 계획 `fiveYearPlan`(앞뒤 공백을 지운 500자 이하 문자열), 작업별 결과 `receipts`는 선택 필드다. `fiveYearPlan`이 없던 이전 저장값도 그대로 읽으며 문자열이 아니면 버린다. 이전 `roadmate:demo:v1`은 읽기 전용으로 변환하며 `items`나 `activityIds`가 없어도 순서를 유지하고 출처는 `legacy`로 둔다. v2 값이 손상됐거나 다른 버전이면 일부만 복구하지 않고, 사용자가 '지금 계획으로 새로 저장'을 고를 때만 덮어쓴다. `usePlan`은 처음 열 때와 `commit`으로 바뀔 때마다 저장하고 결과를 `storage`(`saved`, `unreadable`, `failed`, `blocked`)로 알린다. 2027-01-02 이전에 `sessionStorage`에 저장한 값은 `localStorage`에 같은 키가 없을 때 `moveSession`으로 문자열 그대로 한 번 옮기고 원본을 지운다. 다른 탭의 변경(`storage` 이벤트)과 뒤로 가기 캐시 복원(`pageshow`)은 저장값을 다시 읽기만 하고 다시 쓰지 않는다. 처음부터 다시 시작은 `clearSession`으로 두 저장소의 시연 키만 지운다. 질문 단계는 `/start`의 `step` 쿼리로 유지한다. 저장소 사용이 어려울 때는 메모리에서 동작한다.
 - **학점 계산** — `plan.ts`의 배치 교체와 학점 합산 로직을 재사용한다. 여러 요일에 수업이 있어도 과목당 한 번만 계산한다. 이수 합계에는 `slotType`이 `record`인 배치만 포함하고 수강 예정 과목은 제외한다.
 - **학사 기준** — 시연 기준은 트랙별 전공기초 3학점, 전공필수 15학점, 전공선택 21학점으로 총 39학점이다. `data/credits.ts`의 시연 기준을 사용한다. 각 구분의 예상 잔여는 기준에서 이수와 계획을 뺀 값으로 0 미만은 0으로 처리한다. 빅데이터트랙 선택 시 표시되는 컴퓨터프로그래밍 B0 기준은 시연 안내용이며 실제 이수 여부를 판정하지 않는다. 이후 학사 기준과 선이수 규칙은 화면 및 시연 데이터와 분리해 관리하고 화면에 수치를 추가로 하드코딩하지 않는다.
 - **코드 구조** — 비즈니스 로직과 UI를 분리한다. TypeScript `strict`를 유지하고 타입을 명확히 정의한다. `@/`는 `frontend/src/`를 가리킨다. `any`와 과도한 추상화를 피한다.

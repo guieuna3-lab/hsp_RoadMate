@@ -202,7 +202,8 @@ export function usePlan() {
     replaceUnreadableStorage,
     resetDemo,
     togglePriority: (id: string) => update((current) => edits.togglePriority(current, id)),
-    saveGoal: (goal: Goal) => update((current) => ({ ...current, goal })),
+    saveGoal: (goal: Goal | undefined, fiveYearPlan: string) =>
+      update((current) => edits.saveGoal(current, goal, fiveYearPlan)),
     setTerm: (term: string) => update((current) => edits.setCalendar(current, term)),
     setStudentTerm,
     recordsAfter: (term: string) => edits.recordsAfter(plan, term),

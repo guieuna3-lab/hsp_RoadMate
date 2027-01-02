@@ -506,6 +506,13 @@ function RoadmapDocument({ doc, print = false }: { doc: RoadmapDoc; print?: bool
         ))}
       </section>
       <section className="mt-3 space-y-2 border-t border-line pt-3">
+        <h3 className="text-[15px] font-bold text-ink break-after-avoid">졸업 후 5년 계획</h3>
+        {/* 줄바꿈을 그대로 보여 주고 띄어 쓰지 않은 긴 글도 줄을 바꿔 잘리지 않게 한다. */}
+        <p className="text-sm font-medium whitespace-pre-wrap wrap-anywhere">
+          {doc.fiveYearPlan || '아직 작성하지 않았어요'}
+        </p>
+      </section>
+      <section className="mt-3 space-y-2 border-t border-line pt-3">
         <h3 className="text-[15px] font-bold text-ink">실제 이수 학점</h3>
         <strong className="block text-ocean">등록한 교과목 {doc.earned}학점</strong>
         <p className="text-xs">공식 성적표 또는 졸업요건 판정 자료가 아니에요.</p>

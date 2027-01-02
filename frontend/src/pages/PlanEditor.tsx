@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { goalNames, termLabel, type Goal } from '../data/plan'
+import { fiveYearPlanLimit, goalNames, termLabel, type Goal } from '../data/plan'
 import type { Plan } from '../usePlan'
 import { AddButton, ItemButton } from './ItemSheets'
 import { availableItems, roadmapTerms, type RoadmapItem } from './roadmapItems'
@@ -207,6 +207,9 @@ export function GoalEditor({ plan }: { plan: Plan }) {
   const { state } = useLocation()
   const [name, setName] = useState(plan.state.goal?.name ?? '')
   const [years, setYears] = useState<Goal['years']>(plan.state.goal?.years ?? 1)
+  const [note, setNote] = useState(plan.state.fiveYearPlan ?? '')
+  // 목표를 고르지 않아도 5년 계획 글만으로 저장할 수 있다.
+  const canSave = Boolean(name || note.trim())
 
   function close() {
     if (state?.from === 'timeline') navigate(-1)
@@ -214,8 +217,8 @@ export function GoalEditor({ plan }: { plan: Plan }) {
   }
 
   function save() {
-    if (!name) return
-    plan.saveGoal({ name, years })
+    if (!canSave) return
+    plan.saveGoal(name ? { name, years } : undefined, note)
     close()
   }
 
@@ -224,7 +227,7 @@ export function GoalEditor({ plan }: { plan: Plan }) {
       title="졸업 후 5년 계획"
       back={close}
       footer={
-        <button className="primary" onClick={save} disabled={!name}>
+        <button className="primary" onClick={save} disabled={!canSave}>
           목표 저장
         </button>
       }
@@ -261,6 +264,23 @@ export function GoalEditor({ plan }: { plan: Plan }) {
             {year}년 {years === year && <Check size={17} aria-hidden />}
           </button>
         ))}
+      </div>
+      <div className="space-y-2">
+        <label htmlFor="five-year-plan" className="block text-lg/[26px] font-bold">
+          나의 5년 계획 (선택)
+        </label>
+        <textarea
+          id="five-year-plan"
+          value={note}
+          maxLength={fiveYearPlanLimit}
+          aria-describedby="five-year-plan-count"
+          placeholder="자격증, 대학원 진학, 취업 후 이직 준비처럼 졸업 후 5년 안에 이루고 싶은 일을 적어 보세요."
+          onChange={(event) => setNote(event.target.value.slice(0, fiveYearPlanLimit))}
+          className="block h-30 w-full resize-none rounded-[14px] border border-line bg-white p-3.5 text-base/6 font-medium placeholder:text-[13px]/5 placeholder:text-sub"
+        />
+        <p id="five-year-plan-count" className="text-right text-xs/[18px] font-bold text-sub">
+          {note.length} / {fiveYearPlanLimit}자
+        </p>
       </div>
       <p className="text-[13px]/5 font-medium text-sub">
         확정하지 않아도 괜찮아요. 나중에 언제든 바꿀 수 있어요.
